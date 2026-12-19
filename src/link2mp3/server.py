@@ -79,6 +79,14 @@ def _ffmpeg_location() -> Optional[str]:
         p = Path(cand)
         if p.exists():
             return str(p.parent)
+    # Fallback: imageio-ffmpeg bundled binary (if installed)
+    try:
+        import imageio_ffmpeg
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+        if exe and Path(exe).exists():
+            return str(Path(exe).parent)
+    except Exception:
+        pass
     return None
 
 
