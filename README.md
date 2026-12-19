@@ -34,6 +34,50 @@ If music means something to you, this tool is made to keep it close (for persona
 - **Save directly to USB/folder** — pick a destination path and it writes there safely.
 - **Desktop app feel** — Desktop shortcut + Start Menu/Applications entry (best-effort taskbar/Dock pin).
 - **High quality MP3** — powered by `yt-dlp` + `ffmpeg`.
+- **Completely free** — no subscription, no “premium plan”, no paywall, no “free trial ends in 3 days”.
+
+---
+
+## All the use cases (yes, all of them)
+
+- **YouTube → MP3**: grab a song, lecture, podcast, interview, or talk as audio.
+- **YouTube Music → MP3**: save tracks from YouTube Music links.
+- **Spotify track link → MP3**: paste a Spotify track URL and Link2MP3 resolves it to a matching audio download.
+- **Rename before download**: clean up messy titles before saving.
+- **Save directly to USB/pendrive**: put your USB path in “Save to folder” and the file lands there.
+- **Offline listening**: keep music/audio for flights, low-network areas, or old car stereos.
+- **Study/work playlists**: download talks/lectures/background music for focused sessions.
+- **Quick personal archive**: keep your own local copies for personal use.
+- **No-browser-chaos workflow**: no sketchy popups, no fake “Download” buttons, no 12 redirects.
+- **Desktop quick access**: open from Desktop/Start Menu/taskbar-Dock and convert in seconds.
+- **Progress tracking**: see speed, ETA, and % so you know when it’s safe to unplug your USB.
+
+---
+
+## Free vs the usual giants (friendly roast)
+
+| The usual “giant” experience | Link2MP3 |
+|---|---|
+| “Premium” to unlock basic stuff | **Completely free** |
+| 17 buttons, 3 are ads, 1 is malware’s cousin | 1 clean local app |
+| “Your download is ready…” (it’s not) | Real progress + real file |
+| Upload your link to mystery servers | Runs locally on **your** machine |
+| Random file names like `final_final_v2(3).mp3` | Rename before download |
+| No idea when it’ll finish | Speed / ETA / % |
+| Can’t save to USB directly | Save straight to your USB/folder |
+
+Built to be simple, local, and free — not a subscription trap.
+
+---
+
+## For the NotebookLM video (a little humour)
+
+- “Other tools: *Please subscribe to Premium Ultra Pro Max Plus.*  Link2MP3: *bro just paste the link.*”
+- “I asked for an MP3, not a popup adventure game.”
+- “It shows speed, ETA, and progress — unlike my life.”
+- “Saves directly to USB, so you can unplug with confidence (and dramatic movie energy).”
+- “Built in one command. No 47-step ritual. No sacrifice to the Wi-Fi gods.”
+- “Dedicated to Arijit Singh, because even your downloader should have good taste.”
 
 ---
 
