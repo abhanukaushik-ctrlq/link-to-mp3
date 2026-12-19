@@ -15,7 +15,7 @@ A tiny local desktop-style app that runs on your machine. Fast, private, no shad
 
 ### macOS / Linux
 ```bash
-curl -fsSL https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.sh | bash
+curl -fsSL "https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.sh?$(date +%s)" | bash
 ```
 
 ### Windows (PowerShell)
@@ -24,10 +24,11 @@ irm https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/insta
 ```
 
 The installer will:
-- check Python + ffmpeg
-- install `link2mp3`
+- check Python + auto-install ffmpeg when possible (Homebrew/apt/dnf/pacman)
+- install `link2mp3` in an isolated local environment (safe on PEP 668 systems)
 - create a **Desktop shortcut** and **Start Menu / Applications entry**
 - (best effort) pin to taskbar/Dock where the OS allows
+- show a clean animated install progress in your terminal
 
 ## Run
 
