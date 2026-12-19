@@ -34,15 +34,42 @@
     statusText.className = 'status' + (type ? ' ' + type : '');
   }
 
+  const saveDirInput = document.getElementById('saveDirInput');
+  const progressLabel = document.getElementById('progressLabel');
+  const progressPct = document.getElementById('progressPct');
+  const progressSpeed = document.getElementById('progressSpeed');
+  const progressEta = document.getElementById('progressEta');
+  const progressSize = document.getElementById('progressSize');
+
   function setBusy(busy) {
     fetchBtn.disabled = busy;
     convertBtn.disabled = busy;
     urlInput.disabled = busy;
     nameInput.disabled = busy;
+    saveDirInput.disabled = busy;
     progressWrap.classList.toggle('show', busy);
-    progressWrap.classList.toggle('indeterminate', busy);
     progressWrap.setAttribute('aria-hidden', busy ? 'false' : 'true');
-    if (!busy) progressFill.style.width = '30%';
+    if (!busy) {
+      progressFill.style.width = '0%';
+      progressWrap.classList.remove('indeterminate');
+    }
+  }
+
+  function setProgress(data) {
+    const pct = Math.max(0, Math.min(100, Number(data.percent || 0)));
+    progressFill.style.width = pct.toFixed(1) + '%';
+    progressPct.textContent = pct.toFixed(0) + '%';
+    progressLabel.textContent = data.status_text || data.phase || 'Working...';
+    progressSpeed.textContent = 'Speed: ' + (data.speed || '—');
+    progressEta.textContent = 'ETA: ' + (data.eta || '—');
+    const sizeBits = [];
+    if (data.total_text) sizeBits.push(data.total_text);
+    if (data.size_text) sizeBits.push(data.size_text);
+    progressSize.textContent = 'Size: ' + (sizeBits[0] || '—');
+    if (data.status === 'done') {
+      progressFill.style.width = '100%';
+      progressPct.textContent = '100%';
+    }
   }
 
   function sanitizeName(name) {
@@ -212,39 +239,102 @@
     const rawName = nameInput.value.trim();
     const safeName = sanitizeName(rawName) || sanitizeName((currentInfo && currentInfo.title) || 'track') || 'track';
     nameInput.value = safeName;
+    const saveDir = (saveDirInput.value || '').trim();
 
     setBusy(true);
-    setStatus('Converting to MP3 (this can take a moment)…');
+    setProgress({ percent: 0, status_text: 'Starting...', speed: '—', eta: '—' });
+    setStatus('Starting conversion...');
 
     try {
-      const res = await fetch(API_BASE + '/api/download', {
+      const startRes = await fetch(API_BASE + '/api/jobs/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: url,
-          filename: safeName
-        })
+        body: JSON.stringify({ url: url, filename: safeName, save_dir: saveDir })
       });
+      const startData = await startRes.json().catch(() => ({}));
+      if (!startRes.ok) throw new Error(startData.error || 'Could not start download.');
+      const jobId = startData.job_id;
+      if (!jobId) throw new Error('No job id returned.');
 
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || ('Conversion failed (HTTP ' + res.status + ').'));
+      const final = await waitForJob(jobId);
+
+      if (final.status === 'error') {
+        throw new Error(final.error || 'Download failed.');
       }
 
-      const blob = await res.blob();
-      if (!blob || blob.size === 0) {
-        throw new Error('Server returned an empty file.');
+      // If saved to folder, report it. Also still offer browser download.
+      if (final.saved_path) {
+        setStatus('Saved to: ' + final.saved_path, 'ok');
+        // Also trigger browser download if user wants? No, it's already saved.
+      } else {
+        // trigger browser download
+        setStatus('Downloading file to your browser...', 'ok');
+        const fileRes = await fetch(API_BASE + '/api/jobs/' + encodeURIComponent(jobId) + '/file');
+        if (!fileRes.ok) {
+          const d = await fileRes.json().catch(() => ({}));
+          throw new Error(d.error || 'Could not download the file.');
+        }
+        const blob = await fileRes.blob();
+        if (!blob || blob.size === 0) throw new Error('Server returned an empty file.');
+        const disposition = fileRes.headers.get('Content-Disposition');
+        const finalName = filenameFromDisposition(disposition, (final.filename || (safeName + '.mp3')));
+        downloadBlob(blob, finalName);
+        setStatus('Downloaded: ' + finalName, 'ok');
       }
-
-      const disposition = res.headers.get('Content-Disposition');
-      const finalName = filenameFromDisposition(disposition, safeName + '.mp3');
-      downloadBlob(blob, finalName);
-      setStatus('Downloaded: ' + finalName, 'ok');
     } catch (e) {
       setStatus(e.message || 'Download failed.', 'error');
     } finally {
       setBusy(false);
     }
+  }
+
+  function waitForJob(jobId) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (fn, val) => { if (done) return; done = true; try { es && es.close(); } catch(e){} fn(val); };
+
+      let es;
+      try {
+        es = new EventSource(API_BASE + '/api/jobs/' + encodeURIComponent(jobId) + '/events');
+      } catch (e) {
+        // fallback to polling
+        poll();
+        return;
+      }
+
+      es.onmessage = (evt) => {
+        try {
+          const data = JSON.parse(evt.data);
+          setProgress(data);
+          if (data.status_text) setStatus(data.status_text);
+          if (data.status === 'done') finish(resolve, data);
+          if (data.status === 'error') finish(resolve, data);
+        } catch (e) {}
+      };
+
+      es.onerror = () => {
+        // EventSource will retry; but if job is done we might miss it. fallback poll once.
+        setTimeout(async () => {
+          try {
+            const r = await fetch(API_BASE + '/api/jobs/' + encodeURIComponent(jobId));
+            const d = await r.json();
+            if (d.status === 'done' || d.status === 'error') finish(resolve, d);
+          } catch (e) {}
+        }, 1000);
+      };
+
+      async function poll() {
+        while (!done) {
+          try {
+            const r = await fetch(API_BASE + '/api/jobs/' + encodeURIComponent(jobId));
+            const d = await r.json();
+            setProgress(d);
+            if (d.status === 'done' || d.status === 'error') { finish(resolve, d); return; }
+          } catch (e) {}
+          await new Promise(r => setTimeout(r, 1000));
+        }
+      }
+    });
   }
 
   // Wire up events

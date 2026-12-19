@@ -68,6 +68,12 @@
         <p class="hint">Illegal filename characters are cleaned automatically.</p>
       </label>
 
+      <label class="field">
+        <span class="label">Save to folder (optional, for USB/disk)</span>
+        <input id="saveDirInput" type="text" placeholder="/media/you/USB  or  D:\Music" autocomplete="off" />
+        <p class="hint">Leave empty to download via browser. Set a folder path (e.g. your USB drive) to save the MP3 directly there.</p>
+      </label>
+
       <div class="actions">
         <button id="convertBtn" class="btn btn-primary" type="button">
           <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -79,7 +85,16 @@
       </div>
 
       <div class="progress-wrap" id="progressWrap" aria-hidden="true">
+        <div class="progress-top">
+          <span class="progress-label" id="progressLabel">Starting...</span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-meta">
+          <span id="progressSpeed">Speed: —</span>
+          <span id="progressEta">ETA: —</span>
+          <span id="progressSize">Size: —</span>
+        </div>
       </div>
     </section>
 
