@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""
+link2mp3 local server.
+
+- Serves the static frontend
+- Fetches metadata for YouTube / YouTube Music / Spotify track links
+- Downloads best audio via yt-dlp and converts to MP3 via ffmpeg
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.parse
+import urllib.request
+import webbrowser
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from flask import Flask, jsonify, request, send_file, send_from_directory
+
+PKG_DIR = Path(__file__).resolve().parent
+STATIC_DIR = PKG_DIR / "static"
+DOWNLOAD_DIR = Path(tempfile.gettempdir()) / "link2mp3-downloads"
+DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="")
+
+
+# ----------------------------
+# Helpers
+# ----------------------------
+
+def _clean_filename(name: str, max_len: int = 180) -> str:
+    name = (name or "").strip()
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name)
+    name = re.sub(r"\s+", " ", name).strip()
+    name = name.rstrip(". ")
+    if not name:
+        name = "track"
+    return name[:max_len]
+
+
+def _which(cmd: str) -> Optional[str]:
+    return shutil.which(cmd)
+
+
+def _yt_dlp_cmd() -> list[str]:
+    exe = _which("yt-dlp")
+    if exe:
+        return [exe]
+    # fallback: python module
+    return ["python3", "-m", "yt_dlp"]
+
+
+def _yt_dlp_base_args() -> list[str]:
+    args: list[str] = []
+    # Use Node for YouTube JS challenge solving when available (improves reliability).
+    if _which("node") or _which("nodejs") or _which("deno"):
+        # Prefer node if present, else deno. yt-dlp will pick if configured.
+        if _which("node") or _which("nodejs"):
+            args += ["--js-runtimes", "node"]
+        else:
+            args += ["--js-runtimes", "deno"]
+    return args
+
+
+def _ffmpeg_location() -> Optional[str]:
+    ff = _which("ffmpeg")
+    if ff:
+        return str(Path(ff).parent)
+    for cand in ["/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/snap/bin/ffmpeg", r"C:\ffmpeg\bin\ffmpeg.exe"]:
+        p = Path(cand)
+        if p.exists():
+            return str(p.parent)
+    return None
+
+
+def _is_youtube_url(url: str) -> bool:
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        return host == "youtu.be" or host.endswith("youtube.com") or host.endswith("music.youtube.com")
+    except Exception:
+        return False
+
+
+def _is_spotify_track_url(url: str) -> bool:
+    try:
+        p = urllib.parse.urlparse(url)
+        host = (p.hostname or "").lower()
+        return host in {"open.spotify.com", "play.spotify.com"} and "/track/" in p.path
+    except Exception:
+        return False
+
+
+def _is_supported_url(url: str) -> bool:
+    return _is_youtube_url(url) or _is_spotify_track_url(url)
+
+
+def _run(cmd: list[str], timeout: int = 300) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        timeout=timeout,
+    )
+
+
+def _json_from_yt_dlp(url: str) -> Dict[str, Any]:
+    cmd = _yt_dlp_cmd() + _yt_dlp_base_args() + [
+        "--dump-single-json",
+        "--no-playlist",
+        "--no-warnings",
+        "--skip-download",
+        url,
+    ]
+    p = _run(cmd, timeout=120)
+    if p.returncode != 0:
+        msg = (p.stderr or p.stdout or "yt-dlp failed").strip()
+        msg = msg.splitlines()[-1] if msg else "yt-dlp failed"
+        raise RuntimeError(msg)
+    try:
+        return json.loads(p.stdout)
+    except Exception as e:
+        raise RuntimeError(f"Failed to parse yt-dlp output: {e}")
+
+
+def _duration_text(seconds: Any) -> Optional[str]:
+    try:
+        s = int(seconds)
+    except Exception:
+        return None
+    if s < 0:
+        return None
+    m, sec = divmod(s, 60)
+    h, m = divmod(m, 60)
+    if h:
+        return f"{h}:{m:02d}:{sec:02d}"
+    return f"{m}:{sec:02d}"
+
+
+def _http_get_text(url: str, timeout: int = 20) -> str:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
+
+
+def _spotify_oembed(url: str) -> Dict[str, Any]:
+    oembed = "https://open.spotify.com/oembed?url=" + urllib.parse.quote(url, safe="")
+    raw = _http_get_text(oembed, timeout=20)
+    return json.loads(raw)
+
+
+def _spotify_resolve(url: str) -> Dict[str, str]:
+    title = ""
+    artist = ""
+    thumbnail = ""
+    try:
+        data = _spotify_oembed(url)
+        title = (data.get("title") or "").strip()
+        thumbnail = (data.get("thumbnail_url") or "").strip()
+    except Exception:
+        pass
+
+    if not artist or not title:
+        try:
+            html = _http_get_text(url, timeout=20)
+
+            def meta(prop: str) -> Optional[str]:
+                m = re.search(
+                    r'<meta[^>]+property=["\']%s["\'][^>]+content=["\']([^"\']+)["\']'
+                    % re.escape(prop),
+                    html,
+                    re.I,
+                )
+                if m:
+                    return m.group(1).strip()
+                m = re.search(
+                    r'<meta[^>]+name=["\']%s["\'][^>]+content=["\']([^"\']+)["\']'
+                    % re.escape(prop),
+                    html,
+                    re.I,
+                )
+                return m.group(1).strip() if m else None
+
+            og_title = meta("og:title") or meta("twitter:title") or ""
+            og_desc = meta("og:description") or meta("description") or ""
+            if not title and og_title:
+                title = og_title
+            if not thumbnail:
+                thumbnail = meta("og:image") or ""
+            if og_desc and not artist:
+                parts = [p.strip() for p in re.split(r"[·|•\-–]", og_desc) if p.strip()]
+                for ptxt in parts:
+                    if ptxt.lower() != title.lower() and len(ptxt) < 80:
+                        artist = ptxt
+                        break
+        except Exception:
+            pass
+
+    title = re.sub(r"\s*\|\s*Spotify\s*$", "", title, flags=re.I).strip()
+    title = re.sub(r"\s*-\s*song( and lyrics)? by.*$", "", title, flags=re.I).strip()
+    if not title:
+        try:
+            title = urllib.parse.urlparse(url).path.rsplit("/", 1)[-1]
+        except Exception:
+            title = "spotify track"
+
+    query = f"{artist} {title}".strip() if artist else title
+    return {"title": title, "artist": artist, "thumbnail": thumbnail, "query": query}
+
+
+def _resolve_to_youtube(url: str) -> tuple[str, Dict[str, Any]]:
+    if _is_youtube_url(url):
+        return url, {"source": "YouTube Music" if "music.youtube.com" in url else "YouTube"}
+    if _is_spotify_track_url(url):
+        sp = _spotify_resolve(url)
+        query = sp.get("query") or sp.get("title") or "music"
+        return f"ytsearch1:{query}", {
+            "source": "Spotify",
+            "spotify_title": sp.get("title") or "",
+            "spotify_artist": sp.get("artist") or "",
+            "spotify_thumbnail": sp.get("thumbnail") or "",
+            "search_query": query,
+        }
+    raise ValueError("Unsupported URL. Please use a YouTube, YouTube Music, or Spotify track link.")
+
+
+# ----------------------------
+# Routes
+# ----------------------------
+
+@app.get("/api/health")
+def health():
+    ff = _ffmpeg_location()
+    ytdlp = _yt_dlp_cmd()
+    return jsonify({"ok": True, "yt_dlp": ytdlp[0], "ffmpeg_found": bool(ff)})
+
+
+@app.get("/api/info")
+def info():
+    url = (request.args.get("url") or "").strip()
+    if not url:
+        return jsonify({"error": "Missing url parameter."}), 400
+    if not _is_supported_url(url):
+        return jsonify({"error": "Unsupported link. Use a YouTube/YouTube Music or Spotify track link."}), 400
+
+    try:
+        target, extra = _resolve_to_youtube(url)
+        data = _json_from_yt_dlp(target)
+
+        if "entries" in data and data.get("entries"):
+            entry = next((e for e in data["entries"] if e), None)
+            if not entry:
+                return jsonify({"error": "No results found for that Spotify track."}), 404
+            data = entry
+
+        title = (data.get("title") or extra.get("spotify_title") or "").strip()
+        artist = (data.get("artist") or data.get("uploader") or data.get("channel") or extra.get("spotify_artist") or "").strip()
+        thumbnail = extra.get("spotify_thumbnail") or data.get("thumbnail") or ""
+        thumbs = data.get("thumbnails") or []
+        if not thumbnail and thumbs:
+            thumbnail = thumbs[-1].get("url") or ""
+
+        webpage_url = data.get("webpage_url") or data.get("original_url") or url
+        duration = data.get("duration")
+        return jsonify({
+            "title": title,
+            "artist": artist,
+            "thumbnail": thumbnail,
+            "duration": duration,
+            "duration_text": _duration_text(duration),
+            "source": extra.get("source") or "YouTube",
+            "id": data.get("id"),
+            "webpage_url": webpage_url,
+            "search_query": extra.get("search_query"),
+        })
+    except subprocess.TimeoutExpired:
+        return jsonify({"error": "Timed out while fetching info."}), 504
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.post("/api/download")
+def download():
+    body = request.get_json(silent=True) or {}
+    url = (body.get("url") or "").strip()
+    requested_name = _clean_filename(body.get("filename") or "track")
+
+    if not url:
+        return jsonify({"error": "Missing url."}), 400
+    if not _is_supported_url(url):
+        return jsonify({"error": "Unsupported link. Use a YouTube/YouTube Music or Spotify track link."}), 400
+
+    job_dir = Path(tempfile.mkdtemp(prefix="ytmp3_", dir=str(DOWNLOAD_DIR)))
+    out_tpl = str(job_dir / "%(id)s.%(ext)s")
+
+    try:
+        target, extra = _resolve_to_youtube(url)
+
+        if (not body.get("filename") or not str(body.get("filename")).strip()) and extra.get("spotify_title"):
+            requested_name = _clean_filename(extra["spotify_title"])
+
+        cmd = _yt_dlp_cmd() + _yt_dlp_base_args() + [
+            "-x", "--audio-format", "mp3", "--audio-quality", "0",
+            "--no-playlist", "--no-warnings",
+            "--no-overwrites",
+            "-o", out_tpl,
+        ]
+
+        ff_loc = _ffmpeg_location()
+        if ff_loc:
+            cmd += ["--ffmpeg-location", ff_loc]
+        cmd += [target]
+
+        p = _run(cmd, timeout=600)
+        if p.returncode != 0:
+            msg = (p.stderr or p.stdout or "Download/conversion failed").strip()
+            msg = msg.splitlines()[-1] if msg else "Download/conversion failed"
+            return jsonify({"error": msg}), 500
+
+        mp3s = list(job_dir.glob("*.mp3"))
+        if not mp3s:
+            files = [p for p in job_dir.iterdir() if p.is_file()]
+            if not files:
+                return jsonify({"error": "No output file was produced."}), 500
+            mp3s = files  # type: ignore
+
+        mp3s.sort(key=lambda p: p.stat().st_size, reverse=True)
+        src = mp3s[0]
+        final_name = requested_name + ".mp3"
+
+        resp = send_file(
+            str(src),
+            mimetype="audio/mpeg",
+            as_attachment=True,
+            download_name=final_name,
+            conditional=False,
+            max_age=0,
+        )
+
+        @resp.call_on_close
+        def _cleanup() -> None:
+            try:
+                shutil.rmtree(job_dir, ignore_errors=True)
+            except Exception:
+                pass
+
+        return resp
+
+    except subprocess.TimeoutExpired:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        return jsonify({"error": "Conversion timed out."}), 504
+    except Exception as e:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        return jsonify({"error": str(e)}), 500
+
+
+# Static frontend
+@app.get("/")
+def index():
+    return send_from_directory(str(STATIC_DIR), "index.html")
+
+
+@app.get("/<path:path>")
+def static_files(path: str):
+    allowed = {"index.html", "style.css", "app.js", "favicon.ico"}
+    if path in allowed and (STATIC_DIR / path).exists():
+        return send_from_directory(str(STATIC_DIR), path)
+    return jsonify({"error": "Not found"}), 404
+
+
+def _open_browser(url: str, delay: float = 0.8) -> None:
+    def _go():
+        time.sleep(delay)
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
+    threading.Thread(target=_go, daemon=True).start()
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="link2mp3", description="Local YouTube/Spotify -> MP3 downloader")
+    parser.add_argument("--host", default="127.0.0.1", help="Host to bind (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "5000")), help="Port (default: 5000)")
+    parser.add_argument("--no-open", action="store_true", help="Do not open the browser automatically")
+    parser.add_argument("--install-desktop", action="store_true", help="Create desktop/start menu shortcuts (and best-effort taskbar pin)")
+    args = parser.parse_args(argv)
+
+    if args.install_desktop:
+        from .desktop import install_desktop
+        created = install_desktop()
+        if created:
+            print("Desktop integration created:")
+            for item in created:
+                print(f" - {item}")
+        else:
+            print("No desktop entries were created (unsupported environment or missing tools).")
+        return 0
+
+    if not _ffmpeg_location():
+        print("[link2mp3] Warning: ffmpeg not found on PATH. MP3 conversion may fail.")
+        print("           Install ffmpeg: https://ffmpeg.org/download.html")
+
+    url = f"http://{args.host}:{args.port}"
+    print(f"link2mp3 running at {url}")
+    print("Paste a YouTube/Spotify link, rename it, and download the MP3.")
+    print("Press Ctrl+C to stop.")
+
+    if not args.no_open:
+        _open_browser(url)
+
+    app.run(host=args.host, port=args.port, debug=False)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link to MP3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-bg">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+  </div>
+
+  <main class="app">
+    <header class="hero">
+      <p class="eyebrow">YT / YT Music / Spotify link</p>
+      <h1>Turn a link into an <span class="accent">MP3</span>.</h1>
+      <p class="sub">Paste a link, pick a name, download the audio. Built for local use with the included Python server.</p>
+    </header>
+
+    <section class="card">
+      <label class="field">
+        <span class="label">Music link</span>
+        <div class="input-row">
+          <input id="urlInput" type="url" placeholder="https://music.youtube.com/watch?v=..." autocomplete="off" spellcheck="false" />
+          <button id="fetchBtn" class="btn btn-secondary" type="button" title="Fetch title">
+            <span class="btn-text">Fetch title</span>
+          </button>
+        </div>
+        <p class="hint">Supports YouTube, YouTube Music, and Spotify track links (Spotify is resolved by searching YouTube).</p>
+      </label>
+
+      <div class="meta" id="metaBox" aria-live="polite">
+        <div class="meta-thumb" id="metaThumb">
+          <div class="thumb-placeholder" id="thumbPlaceholder">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 18V5l10-2v13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="7" cy="18" r="2" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="17" cy="16" r="2" stroke="currentColor" stroke-width="1.6"/>
+            </svg>
+          </div>
+          <img id="thumbImg" alt="" />
+        </div>
+        <div class="meta-body">
+          <p class="meta-label">Detected track</p>
+          <p class="meta-title" id="metaTitle">Nothing fetched yet</p>
+          <p class="meta-sub" id="metaSub">Paste a link and hit “Fetch title”.</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="label">File name (rename before download)</span>
+        <div class="input-row">
+          <input id="nameInput" type="text" placeholder="my-song" autocomplete="off" />
+          <span class="ext">.mp3</span>
+        </div>
+        <p class="hint">Illegal filename characters are cleaned automatically.</p>
+      </label>
+
+      <div class="actions">
+        <button id="convertBtn" class="btn btn-primary" type="button">
+          <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="btn-text">Convert &amp; Download MP3</span>
+        </button>
+        <p class="status" id="statusText">Ready.</p>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap" aria-hidden="true">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </section>
+
+    <section class="card card-note">
+      <div class="note-head">
+        <span class="note-dot"></span>
+        <p class="note-title">How it works</p>
+      </div>
+      <ul class="notes">
+        <li><span class="k">Frontend</span> This page is static (HTML/CSS/JS). It can be hosted anywhere.</li>
+        <li><span class="k">Backend</span> Conversion uses the included <code>server.py</code> (Flask + <code>yt-dlp</code> + <code>ffmpeg</code>) running on your machine.</li>
+        <li><span class="k">Spotify</span> Spotify track links are resolved to a track name/artist and searched on YouTube for download.</li>
+      </ul>
+      <p class="note-foot">For personal use only. Respect copyright and platform terms.</p>
+    </section>
+
+    <footer class="foot">
+      <span>link → mp3</span>
+      <span class="foot-right" id="serverBadge">
+        <span class="badge-dot" id="badgeDot"></span>
+        <span id="badgeText">checking server…</span>
+      </span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
