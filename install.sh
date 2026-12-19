@@ -197,9 +197,63 @@ install_app() {
   fi
 }
 
+progress_bar() {
+  local pid="$1"
+  local label="$2"
+  local width=28
+  local i=0
+  local fill=0
+  local frames=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
+  if [ ! -t 1 ]; then
+    wait "$pid"
+    return $?
+  fi
+  while kill -0 "$pid" 2>/dev/null; do
+    i=$((i+1))
+    # ease toward 92% while running
+    if [ "$fill" -lt 92 ]; then
+      fill=$((fill + 2))
+      if [ "$fill" -gt 92 ]; then fill=92; fi
+    fi
+    local filled=$((fill * width / 100))
+    local empty=$((width - filled))
+    local bar_filled=""
+    local bar_empty=""
+    local j=0
+    while [ $j -lt $filled ]; do bar_filled="${bar_filled}█"; j=$((j+1)); done
+    j=0
+    while [ $j -lt $empty ]; do bar_empty="${bar_empty}░"; j=$((j+1)); done
+    local spin="${frames[$((i % ${#frames[@]}))]}"
+    printf "\r${C_BLUE}${C_BOLD}  %s${C_RESET} %s ${C_MINT}%s${C_GRAY}%s${C_RESET} ${C_WHITE}%3s%%${C_RESET} " "$spin" "$label" "$bar_filled" "$bar_empty" "$fill"
+    sleep 0.09
+  done
+  wait "$pid"
+  local rc=$?
+  local final_fill=100
+  local filled=$((final_fill * width / 100))
+  local bar_filled=""
+  local j=0
+  while [ $j -lt $filled ]; do bar_filled="${bar_filled}█"; j=$((j+1)); done
+  printf "\r\033[2K"
+  if [ $rc -eq 0 ]; then
+    printf "%b\n" "${C_GREEN}${C_BOLD}  ✔${C_RESET} ${label} ${C_MINT}${bar_filled}${C_RESET} ${C_WHITE}100%%${C_RESET}"
+  else
+    printf "%b\n" "${C_RED}${C_BOLD}  ✖${C_RESET} ${label} ${C_RED}failed${C_RESET}"
+  fi
+  return $rc
+}
+
 _install_venv() {
   local py="$1"
-  spin_start "Creating local app environment"
+
+  printf "\n"
+  printf "%b\n" "${C_GRAY}  ┌─ Install location ──────────────────────────────┐${C_RESET}"
+  printf "%b\n" "${C_GRAY}  │${C_RESET} ${C_WHITE}App:${C_RESET}     ${C_MINT}${INSTALL_DIR}${C_RESET}"
+  printf "%b\n" "${C_GRAY}  │${C_RESET} ${C_WHITE}Command:${C_RESET} ${C_MINT}${BIN_DIR}/link2mp3${C_RESET}"
+  printf "%b\n" "${C_GRAY}  └─────────────────────────────────────────────────┘${C_RESET}"
+  printf "\n"
+
+  spin_start "Preparing local app environment"
   if [ ! -x "$INSTALL_DIR/venv/bin/python" ]; then
     "$py" -m venv "$INSTALL_DIR/venv" >/tmp/link2mp3-install.log 2>&1 || {
       spin_stop 1 "Failed to create virtual environment"
@@ -207,14 +261,16 @@ _install_venv() {
       exit 1
     }
   fi
-  spin_stop 0 "Local environment ready"
+  spin_stop 0 "Environment ready"
 
-  spin_start "Installing link2mp3 (this may take a moment)"
-  "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade pip >/tmp/link2mp3-install.log 2>&1 || true
-  if "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade "git+${REPO_URL}" >>/tmp/link2mp3-install.log 2>&1; then
-    spin_stop 0 "link2mp3 installed"
-  else
-    spin_stop 1 "Installation failed"
+  "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade pip >/tmp/link2mp3-install.log 2>&1 &
+  local pip_pid=$!
+  progress_bar "$pip_pid" "Setting up installer" || true
+
+  "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade "git+${REPO_URL}" >>/tmp/link2mp3-install.log 2>&1 &
+  local install_pid=$!
+  if ! progress_bar "$install_pid" "Downloading & installing Link2MP3"; then
+    err "Installation failed"
     err "See log: /tmp/link2mp3-install.log"
     tail -n 20 /tmp/link2mp3-install.log >&2 || true
     exit 1
