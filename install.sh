@@ -349,6 +349,7 @@ main() {
   printf "%b\n" "${C_WHITE}${C_BOLD}  Update:${C_RESET}   ${C_GRAY}re-run this same install command${C_RESET}"
   printf "\n"
   printf "%b\n" "${C_GRAY}  Tip: paste a YouTube / Spotify link, rename it, download MP3.${C_RESET}"
+  printf "%b\n" "${C_AMBER}  ♥ Support:${C_RESET} ${C_GRAY}Keeping this tool free takes real cost. Please donate via the QR in the app.${C_RESET}"
   printf "\n"
 }
 

@@ -695,3 +695,44 @@ code {
     scroll-behavior: auto !important;
   }
 }
+
+/* Donate */
+.card-donate { padding: 22px 24px; }
+.donate-dot { background: #d4a043; }
+.donate-wrap {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.donate-qr {
+  width: 160px;
+  max-width: 40vw;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid #d8d3ca;
+  background: #fff;
+  flex-shrink: 0;
+}
+.donate-copy { min-width: 0; }
+.donate-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f1f1d;
+}
+.donate-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #55534f;
+}
+.donate-sub {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #7a7771;
+  font-family: var(--mono);
+}
+@media (max-width: 720px) {
+  .donate-wrap { flex-direction: column; }
+  .donate-qr { width: 180px; max-width: 100%; }
+}

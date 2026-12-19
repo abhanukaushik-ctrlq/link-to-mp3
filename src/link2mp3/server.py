@@ -631,7 +631,7 @@ def index():
 
 @app.get("/<path:path>")
 def static_files(path: str):
-    allowed = {"index.html", "style.css", "app.js", "favicon.ico", "favicon.png", "logo.jpg", "icon.png"}
+    allowed = {"index.html", "style.css", "app.js", "favicon.ico", "favicon.png", "logo.jpg", "icon.png", "donate-qr.png"}
     if path in allowed and (STATIC_DIR / path).exists():
         return send_from_directory(str(STATIC_DIR), path)
     return jsonify({"error": "Not found"}), 404
@@ -718,6 +718,11 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"link2mp3 running at {url}")
     print("Paste a YouTube/Spotify link, rename it, and download the MP3.")
+    print("")
+    print("Support Link2MP3: keeping amazing tools free takes real cost.")
+    print("If this helped you, please donate to keep future versions free.")
+    print("Open the app to scan the donation QR code.")
+    print("")
     print("Press Ctrl+C to stop.")
 
     if not args.no_open:
