@@ -401,6 +401,40 @@ def _open_browser(url: str, delay: float = 0.8) -> None:
     threading.Thread(target=_go, daemon=True).start()
 
 
+def _port_is_ours(host: str, port: int) -> bool:
+    try:
+        req = urllib.request.Request(f"http://{host}:{port}/api/health", headers={"User-Agent": "link2mp3"})
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            return bool(data.get("ok")) and "yt_dlp" in data
+    except Exception:
+        return False
+
+
+def _port_open(host: str, port: int) -> bool:
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        return s.connect_ex((host, port)) == 0
+
+
+def _pick_port(host: str, preferred: int) -> tuple[int, bool]:
+    # Return (port, already_running).
+    # If preferred port is our running app, reuse it.
+    if _port_is_ours(host, preferred):
+        return preferred, True
+    # If preferred is free, use it.
+    if not _port_open(host, preferred):
+        return preferred, False
+    # Otherwise find a free port nearby.
+    for p in range(preferred + 1, preferred + 11):
+        if _port_is_ours(host, p):
+            return p, True
+        if not _port_open(host, p):
+            return p, False
+    return preferred, False
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
@@ -426,7 +460,16 @@ def main(argv: list[str] | None = None) -> int:
         print("[link2mp3] Warning: ffmpeg not found on PATH. MP3 conversion may fail.")
         print("           Install ffmpeg: https://ffmpeg.org/download.html")
 
-    url = f"http://{args.host}:{args.port}"
+    port, already_running = _pick_port(args.host, args.port)
+    url = f"http://{args.host}:{port}"
+
+    if already_running:
+        print(f"link2mp3 is already running at {url}")
+        print("Opening it in your browser...")
+        if not args.no_open:
+            webbrowser.open(url)
+        return 0
+
     print(f"link2mp3 running at {url}")
     print("Paste a YouTube/Spotify link, rename it, and download the MP3.")
     print("Press Ctrl+C to stop.")
@@ -434,7 +477,16 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_open:
         _open_browser(url)
 
-    app.run(host=args.host, port=args.port, debug=False)
+    try:
+        app.run(host=args.host, port=port, debug=False)
+    except OSError as e:
+        # Race condition fallback: if port got taken, try to open existing app
+        if _port_is_ours(args.host, port):
+            if not args.no_open:
+                webbrowser.open(url)
+            return 0
+        print(f"[link2mp3] Could not start server: {e}")
+        return 1
     return 0
 
 

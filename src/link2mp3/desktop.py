@@ -67,12 +67,28 @@ def install_linux() -> list[str]:
     created.append(str(icon_path))
 
     exec_cmd = _find_command()
+    # Wrapper script for reliable GUI launching (sets PATH, logs errors)
+    bin_dir = home / ".local" / "bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    launcher = bin_dir / "link2mp3-desktop"
+    log_dir = home / ".local" / "share" / "link2mp3"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    launcher_script = "#!/usr/bin/env bash\n"
+    launcher_script += "export PATH=\"$HOME/.local/bin:$HOME/.nvm/versions/node/*/bin:/usr/local/bin:/usr/bin:/bin:$PATH\"\n"
+    launcher_script += f'LOG="{log_dir}/launcher.log"\n'
+    launcher_script += f'mkdir -p "{log_dir}"\n'
+    launcher_script += 'echo "---- $(date) ----" >> "$LOG"\n'
+    launcher_script += f'exec {exec_cmd} >>"$LOG" 2>&1\n'
+    _write_text(launcher, launcher_script)
+    os.chmod(launcher, 0o755)
+    created.append(str(launcher))
+
     desktop_entry = f"""[Desktop Entry]
 Type=Application
 Version=1.0
 Name={APP_NAME}
 Comment={APP_COMMENT}
-Exec={exec_cmd}
+Exec={launcher}
 Icon={APP_ID}
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
