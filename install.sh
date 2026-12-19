@@ -297,7 +297,8 @@ install_desktop_shortcuts() {
 
   spin_start "Creating Desktop / Start Menu shortcuts"
   if "$cmd_path" --install-desktop >/tmp/link2mp3-desktop.log 2>&1; then
-    spin_stop 0 "Desktop app shortcuts created"
+    spin_stop 0 "Desktop shortcut created (Start Menu/Applications ready)"
+    ok "Quick access: Link2MP3 is available from Desktop/Start Menu (and taskbar/Dock where supported)"
     # Show what was created
     while IFS= read -r line; do
       [ -n "$line" ] && dim "$line"
@@ -344,6 +345,7 @@ main() {
   printf "\n"
   printf "%b\n" "${C_WHITE}${C_BOLD}  Launch:${C_RESET}   ${C_MINT}link2mp3${C_RESET}"
   printf "%b\n" "${C_WHITE}${C_BOLD}  Browser:${C_RESET}  ${C_GRAY}http://127.0.0.1:5000${C_RESET}"
+  printf "%b\n" "${C_WHITE}${C_BOLD}  Shortcut:${C_RESET} ${C_GRAY}Desktop / Start Menu / taskbar-Dock quick access${C_RESET}"
   printf "%b\n" "${C_WHITE}${C_BOLD}  Update:${C_RESET}   ${C_GRAY}re-run this same install command${C_RESET}"
   printf "\n"
   printf "%b\n" "${C_GRAY}  Tip: paste a YouTube / Spotify link, rename it, download MP3.${C_RESET}"
