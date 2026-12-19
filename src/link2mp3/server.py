@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -56,7 +57,7 @@ def _yt_dlp_cmd() -> list[str]:
     if exe:
         return [exe]
     # fallback: python module
-    return ["python3", "-m", "yt_dlp"]
+    return [sys.executable, "-m", "yt_dlp"]
 
 
 def _yt_dlp_base_args() -> list[str]:
