@@ -4,6 +4,8 @@
 
 $ErrorActionPreference = "Stop"
 $RepoUrl = if ($env:LINK2MP3_REPO) { $env:LINK2MP3_REPO } else { "https://github.com/abhanukaushik-ctrlq/link-to-mp3.git" }
+$InstallDir = if ($env:LINK2MP3_HOME) { $env:LINK2MP3_HOME } else { Join-Path $env:LOCALAPPDATA "link2mp3" }
+$BinDir = Join-Path $InstallDir "bin"
 
 function Info($msg) { Write-Host "[link2mp3] $msg" -ForegroundColor Green }
 function Warn($msg) { Write-Host "[link2mp3] $msg" -ForegroundColor Yellow }
@@ -19,6 +21,7 @@ if (-not $py) {
   Err "Install it from https://www.python.org/downloads/ or: winget install Python.Python.3.12"
   exit 1
 }
+$pyExe = $py.Source
 
 # ffmpeg
 $ff = Get-Command ffmpeg -ErrorAction SilentlyContinue
@@ -29,14 +32,31 @@ if (-not $ff) {
 }
 
 # Install
+New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
+
 $pipx = Get-Command pipx -ErrorAction SilentlyContinue
 if ($pipx) {
   Info "Installing with pipx..."
   pipx install --force "git+$RepoUrl"
 } else {
-  Info "pipx not found; installing with pip (--user)..."
-  & $py.Source -m pip install --user --upgrade "git+$RepoUrl"
-  Warn "If 'link2mp3' is not found, add your Python Scripts folder to PATH."
+  Info "Installing into a local virtual environment..."
+  $venv = Join-Path $InstallDir "venv"
+  if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) {
+    & $pyExe -m venv $venv
+  }
+  $venvPy = Join-Path $venv "Scripts\python.exe"
+  & $venvPy -m pip install --upgrade pip | Out-Null
+  & $venvPy -m pip install --upgrade "git+$RepoUrl"
+
+  # shim
+  $shim = Join-Path $BinDir "link2mp3.cmd"
+  "@echo off`r`n`"$venv\Scripts\link2mp3.exe`" %*" | Set-Content -Path $shim -Encoding ASCII
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  if ($userPath -notlike "*$BinDir*") {
+    [Environment]::SetEnvironmentVariable("Path", "$userPath;$BinDir", "User")
+    $env:Path = "$env:Path;$BinDir"
+    Info "Added $BinDir to your user PATH."
+  }
 }
 
 # Desktop integration
