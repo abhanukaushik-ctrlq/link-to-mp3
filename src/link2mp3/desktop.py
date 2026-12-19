@@ -62,8 +62,17 @@ def _linux_icon_svg() -> str:
 def install_linux() -> list[str]:
     created: list[str] = []
     home = Path.home()
-    icon_path = home / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / f"{APP_ID}.svg"
-    _write_text(icon_path, _linux_icon_svg())
+    # Prefer bundled icon.png, fall back to generated SVG
+    icon_dir = home / ".local" / "share" / "icons" / "hicolor" / "256x256" / "apps"
+    icon_dir.mkdir(parents=True, exist_ok=True)
+    icon_path = icon_dir / f"{APP_ID}.png"
+    bundled = Path(__file__).resolve().parent / "static" / "icon.png"
+    if bundled.exists():
+        shutil.copy2(bundled, icon_path)
+    else:
+        # fallback svg
+        icon_path = home / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / f"{APP_ID}.svg"
+        _write_text(icon_path, _linux_icon_svg())
     created.append(str(icon_path))
 
     exec_cmd = _find_command()
@@ -89,7 +98,7 @@ Version=1.0
 Name={APP_NAME}
 Comment={APP_COMMENT}
 Exec={launcher}
-Icon={APP_ID}
+Icon={icon_path}
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 Keywords=mp3;youtube;spotify;download;music;

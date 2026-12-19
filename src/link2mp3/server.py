@@ -386,7 +386,7 @@ def index():
 
 @app.get("/<path:path>")
 def static_files(path: str):
-    allowed = {"index.html", "style.css", "app.js", "favicon.ico"}
+    allowed = {"index.html", "style.css", "app.js", "favicon.ico", "favicon.png", "logo.jpg", "icon.png"}
     if path in allowed and (STATIC_DIR / path).exists():
         return send_from_directory(str(STATIC_DIR), path)
     return jsonify({"error": "Not found"}), 404
