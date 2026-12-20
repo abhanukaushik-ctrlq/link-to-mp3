@@ -135,12 +135,13 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="playlistSection">
       <div class="note-head">
         <span class="note-dot" style="background:#2a7a64"></span>
-        <p class="note-title">Playlist migration (new)</p>
+        <p class="note-title">Playlist Mission Control (v0.3)</p>
       </div>
-      <p class="hint" style="margin-top:0;margin-bottom:14px;">Paste a playlist link, load songs, untick what you don't want, and download the rest to your folder/USB. Duplicates are checked by YouTube video ID.</p>
+      <p class="hint" style="margin-top:0;margin-bottom:14px;">One playlist. One destination. One visual control centre. Load a playlist, scan your USB/folder, untick what you don't need, and download with confidence. Duplicates are checked by <strong>YouTube video ID</strong> (not name).</p>
+
       <label class="field">
         <span class="label">Playlist link</span>
         <div class="input-row">
@@ -148,12 +149,65 @@
           <button id="loadPlaylistBtn" class="btn btn-secondary" type="button"><span class="btn-text">Load playlist</span></button>
         </div>
       </label>
+
       <div class="actions" style="margin-top:14px;">
-        <button id="scanBtn" class="btn btn-secondary" type="button"><span class="btn-text">Scan destination for duplicates</span></button>
+        <button id="scanBtn" class="btn btn-secondary" type="button"><span class="btn-text">Scan destination / estimate space</span></button>
         <button id="downloadSelectedBtn" class="btn btn-primary" type="button"><span class="btn-text">Download selected</span></button>
+        <button id="retryFailedBtn" class="btn btn-secondary" type="button"><span class="btn-text">Retry failed</span></button>
         <p class="status" id="plStatus">No playlist loaded.</p>
       </div>
-      <div class="pl-meta" id="plMeta"></div>
+
+      <div class="storage-card" id="storageCard">
+        <div class="storage-head">
+          <div>
+            <p class="storage-title">Storage forecast</p>
+            <p class="storage-sub" id="storageSub">Scan a destination folder to estimate how many more MP3s can fit.</p>
+          </div>
+          <span class="storage-pill" id="storagePill">Not scanned</span>
+        </div>
+        <div class="storage-grid">
+          <div class="sstat"><div class="sstat-k">Avg MP3 size</div><div class="sstat-v" id="stAvg">—</div></div>
+          <div class="sstat"><div class="sstat-k">Free space</div><div class="sstat-v" id="stFree">—</div></div>
+          <div class="sstat"><div class="sstat-k">Can fit (approx.)</div><div class="sstat-v" id="stFit">—</div></div>
+          <div class="sstat"><div class="sstat-k">Selected need</div><div class="sstat-v" id="stNeed">—</div></div>
+        </div>
+        <div class="storage-bar"><span id="storageBarFill"></span></div>
+        <p class="storage-note" id="storageNote">Tip: use the same destination as “Save to folder” (USB path works too).</p>
+      </div>
+
+      <div class="mc-grid-wrap">
+        <div class="mc-grid-head">
+          <div>
+            <p class="storage-title" style="margin:0;">Song status grid</p>
+            <p class="storage-sub" style="margin:4px 0 0;">Each square = one song. Hover for details. Click a red square to retry.</p>
+          </div>
+          <div class="mc-counts">
+            <span class="pill green">Done <b id="cntDone">0</b></span>
+            <span class="pill yellow">Running <b id="cntRun">0</b></span>
+            <span class="pill red">Failed <b id="cntFail">0</b></span>
+            <span class="pill pink">Left <b id="cntLeft">0</b></span>
+          </div>
+        </div>
+        <div class="mc-filters">
+          <button class="filter-btn active" data-filter="all" type="button">All</button>
+          <button class="filter-btn" data-filter="done" type="button">Green</button>
+          <button class="filter-btn" data-filter="running" type="button">Yellow</button>
+          <button class="filter-btn" data-filter="failed" type="button">Red</button>
+          <button class="filter-btn" data-filter="pending" type="button">Pink</button>
+          <span class="mc-filter-note" id="mcFilterNote"></span>
+        </div>
+        <div class="song-grid" id="songGrid"></div>
+        <div class="grid-tooltip" id="gridTooltip"><strong>Tip:</strong> load a playlist to see the mission grid.</div>
+      </div>
+
+      <div class="pl-toolbar">
+        <div class="pl-toolbar-left">
+          <button id="selectAllBtn" class="btn btn-secondary btn-small" type="button">Select all</button>
+          <button id="deselectAllBtn" class="btn btn-secondary btn-small" type="button">Deselect all</button>
+          <span class="pl-meta" id="plMeta"></span>
+        </div>
+        <input id="plSearch" class="pl-search" type="text" placeholder="Search songs..." autocomplete="off" />
+      </div>
       <div class="pl-list" id="plList"></div>
     </section>
 

@@ -185,3 +185,14 @@ link2mp3
 ## License
 
 MIT
+
+
+## What's New (v0.3 — Playlist Mission Control)
+
+- **Playlist Mission Control:** paste a playlist link, load songs as a checklist (**all selected by default**), untick what you don't want, and download only selected songs.
+- **GitHub-style status grid:** each song is a square (🟩 done, 🟨 running, 🟥 failed, 🩷 left). Click red to retry.
+- **Storage forecast:** scans destination/USB and estimates avg MP3 size, free space, and how many more songs can fit (5% safety buffer).
+- **Duplicate detection by YouTube ID:** checks manifest + MP3 metadata by video ID/link (not name).
+- **Retry failed + verified saves:** retry failed songs and only mark done after USB-safe fsync.
+- **Cover art / metadata:** embeds thumbnail/metadata into MP3s.
+
