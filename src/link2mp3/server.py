@@ -707,21 +707,6 @@ def playlist_info():
                 "thumbnail": e.get("thumbnail") or (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""),
                 "uploader": e.get("uploader") or e.get("channel") or "",
             })
-        # If it's a single video URL (not a playlist), return it as a 1-item list
-        if not entries:
-            vid = data.get("id") or ""
-            title = (data.get("title") or "").strip()
-            webpage = data.get("webpage_url") or url
-            if title and (vid or webpage):
-                entries = [{
-                    "id": vid,
-                    "title": title,
-                    "url": f"https://www.youtube.com/watch?v={vid}" if vid else webpage,
-                    "duration": data.get("duration"),
-                    "duration_text": _duration_text(data.get("duration")),
-                    "thumbnail": data.get("thumbnail") or (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""),
-                    "uploader": data.get("uploader") or data.get("channel") or "",
-                }]
         return jsonify({
             "title": data.get("title") or "Playlist",
             "count": len(entries),
@@ -731,43 +716,6 @@ def playlist_info():
         return jsonify({"error": "Timed out while loading playlist."}), 504
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
-
-def _dir_storage_stats(save_dir: Path) -> Dict[str, Any]:
-    mp3s = list(save_dir.glob("*.mp3"))
-    sizes = []
-    for f in mp3s:
-        try:
-            sizes.append(f.stat().st_size)
-        except Exception:
-            pass
-    avg = int(sum(sizes) / len(sizes)) if sizes else 0
-    total_mp3_bytes = sum(sizes)
-    free_bytes = None
-    total_bytes = None
-    try:
-        usage = shutil.disk_usage(str(save_dir))
-        free_bytes = int(usage.free)
-        total_bytes = int(usage.total)
-    except Exception:
-        pass
-    est_fit = None
-    if free_bytes is not None:
-        base = avg if avg > 0 else 7 * 1024 * 1024
-        est_fit = int((free_bytes * 0.95) // base) if base > 0 else None
-    return {
-        "mp3_count": len(mp3s),
-        "avg_mp3_bytes": avg,
-        "avg_mp3_text": _human_bytes(avg) if avg else None,
-        "total_mp3_bytes": total_mp3_bytes,
-        "total_mp3_text": _human_bytes(total_mp3_bytes),
-        "free_bytes": free_bytes,
-        "free_text": _human_bytes(free_bytes) if free_bytes is not None else None,
-        "total_bytes": total_bytes,
-        "total_text": _human_bytes(total_bytes) if total_bytes is not None else None,
-        "estimated_fit": est_fit,
-        "estimate_basis": "average of existing MP3s in destination" if avg else "fallback estimate (7 MB per song, no local MP3 samples yet)",
-    }
 
 
 @app.post("/api/scan")
@@ -780,8 +728,7 @@ def scan_folder():
     if not d.exists() or not d.is_dir():
         return jsonify({"error": f"Folder not found: {d}"}), 400
     result = _scan_existing_ids(d)
-    stats = _dir_storage_stats(d)
-    return jsonify({"save_dir": str(d), **result, **stats})
+    return jsonify({"save_dir": str(d), **result})
 
 
 @app.get("/api/jobs/<job_id>")

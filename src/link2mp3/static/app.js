@@ -376,228 +376,74 @@
     }
   });
 
-  // Playlist migration / Mission Control
+  // Playlist migration
   const playlistInput = document.getElementById('playlistInput');
   const loadPlaylistBtn = document.getElementById('loadPlaylistBtn');
   const scanBtn = document.getElementById('scanBtn');
   const downloadSelectedBtn = document.getElementById('downloadSelectedBtn');
-  const retryFailedBtn = document.getElementById('retryFailedBtn');
   const plStatus = document.getElementById('plStatus');
   const plMeta = document.getElementById('plMeta');
   const plList = document.getElementById('plList');
-  const plSearch = document.getElementById('plSearch');
-  const selectAllBtn = document.getElementById('selectAllBtn');
-  const deselectAllBtn = document.getElementById('deselectAllBtn');
-  const songGrid = document.getElementById('songGrid');
-  const gridTooltip = document.getElementById('gridTooltip');
-  const filterBtns = Array.from(document.querySelectorAll('.filter-btn[data-filter]'));
-  const cntDone = document.getElementById('cntDone');
-  const cntRun = document.getElementById('cntRun');
-  const cntFail = document.getElementById('cntFail');
-  const cntLeft = document.getElementById('cntLeft');
-  const stAvg = document.getElementById('stAvg');
-  const stFree = document.getElementById('stFree');
-  const stFit = document.getElementById('stFit');
-  const stNeed = document.getElementById('stNeed');
-  const storageSub = document.getElementById('storageSub');
-  const storagePill = document.getElementById('storagePill');
-  const storageBarFill = document.getElementById('storageBarFill');
-  const storageNote = document.getElementById('storageNote');
-
-  let playlistItems = []; // {id,title,url,duration_text,thumbnail,uploader,selected,status,error}
+  let playlistItems = [];
   let existingIds = {};
-  let scanStats = null;
-  let activeFilter = 'all';
 
   function setPlStatus(msg, type){ plStatus.textContent = msg; plStatus.className = 'status' + (type?' '+type:''); }
-  function escapeHtml(s){ return String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
-  function itemState(it){
-    if (it.status === 'running') return 'running';
-    if (it.status === 'failed') return 'failed';
-    if (it.status === 'done' || it.status === 'skipped' || (it.id && existingIds[it.id])) return 'done';
-    return 'pending';
-  }
-
-  function updateCounts(){
-    let done=0, running=0, failed=0, pending=0;
-    playlistItems.forEach(it => { const st=itemState(it); if(st==='done') done++; else if(st==='running') running++; else if(st==='failed') failed++; else pending++; });
-    if (cntDone) cntDone.textContent = String(done);
-    if (cntRun) cntRun.textContent = String(running);
-    if (cntFail) cntFail.textContent = String(failed);
-    if (cntLeft) cntLeft.textContent = String(pending);
-    return {done,running,failed,pending};
-  }
-
-  function updateStorageUI(){
-    const selectedCount = playlistItems.filter(it => it.selected).length;
-    const avgBytes = scanStats && scanStats.avg_mp3_bytes ? Number(scanStats.avg_mp3_bytes) : 0;
-    const freeBytes = scanStats && typeof scanStats.free_bytes === 'number' ? Number(scanStats.free_bytes) : null;
-    const fallbackAvg = 7 * 1024 * 1024;
-    const basisAvg = avgBytes > 0 ? avgBytes : fallbackAvg;
-    const needBytes = selectedCount * basisAvg;
-    const estFit = freeBytes !== null ? Math.floor((freeBytes * 0.95) / basisAvg) : null;
-
-    stAvg.textContent = avgBytes > 0 ? (scanStats.avg_mp3_text || (Math.round(avgBytes/1024/1024*10)/10 + ' MB')) : '~7 MB';
-    stFree.textContent = freeBytes !== null ? (scanStats.free_text || '—') : '—';
-    stFit.textContent = estFit !== null ? estFit.toLocaleString() + ' songs' : '—';
-    stNeed.textContent = selectedCount > 0 ? (formatBytes(needBytes) + ' ('+selectedCount+' songs)') : '—';
-
-    if (storageSub) {
-      if (!scanStats) storageSub.textContent = 'Scan a destination folder to estimate how many more MP3s can fit.';
-      else storageSub.textContent = (scanStats.estimate_basis || 'Estimate based on destination scan') + '. Includes 5% safety buffer.';
-    }
-
-    let pct = 0;
-    if (freeBytes !== null && freeBytes > 0) pct = Math.min(100, (needBytes / freeBytes) * 100);
-    storageBarFill.style.width = pct.toFixed(1) + '%';
-
-    storagePill.className = 'storage-pill';
-    if (!scanStats) { storagePill.textContent = 'Not scanned'; storageNote.textContent = 'Tip: set “Save to folder” to your USB path, then click “Scan destination / estimate space”.'; storageBarFill.style.background = 'linear-gradient(90deg,#2f8a63,#6bc39a)'; return; }
-    if (freeBytes === null) { storagePill.textContent = 'Scanned'; storagePill.classList.add('ok'); storageNote.textContent = `Found ${scanStats.count || 0} known downloaded IDs in destination. Free-space estimate unavailable on this system.`; return; }
-
-    if (needBytes <= freeBytes * 0.95) {
-      storagePill.textContent = 'Plenty of space'; storagePill.classList.add('ok');
-      storageBarFill.style.background = 'linear-gradient(90deg,#2f8a63,#6bc39a)';
-      storageNote.textContent = `✅ Plenty of space: selected songs need about ${formatBytes(needBytes)}, and you have ${scanStats.free_text || formatBytes(freeBytes)} free (≈ ${estFit?.toLocaleString() || '?'} more songs can fit).`;
-    } else if (needBytes <= freeBytes) {
-      storagePill.textContent = 'Tight'; storagePill.classList.add('warn');
-      storageBarFill.style.background = 'linear-gradient(90deg,#e0b24a,#f0d07a)';
-      storageNote.textContent = `⚠️ Tight fit: selected songs need about ${formatBytes(needBytes)} and free space is ${scanStats.free_text || formatBytes(freeBytes)}. Consider freeing space.`;
-    } else {
-      storagePill.textContent = 'Not enough space'; storagePill.classList.add('bad');
-      storageBarFill.style.background = 'linear-gradient(90deg,#d96a5c,#f09a90)';
-      storageNote.textContent = `❌ Not enough space: selected songs need about ${formatBytes(needBytes)} but only ${scanStats.free_text || formatBytes(freeBytes)} is free.`;
-    }
-  }
-
-  function formatBytes(n){
-    n = Number(n||0);
-    const u=['B','KB','MB','GB','TB']; let i=0; while(n>=1024 && i<u.length-1){n/=1024;i++;}
-    return (i===0?String(Math.round(n)):n.toFixed(n>=100?0:n>=10?1:2))+' '+u[i];
-  }
-
-  function renderGrid(){
-    songGrid.innerHTML = '';
-    playlistItems.forEach((it, idx) => {
-      const st = itemState(it);
-      const cell = document.createElement('div');
-      cell.className = 'sg-cell ' + st;
-      cell.dataset.idx = String(idx);
-      cell.title = it.title || '';
-      cell.addEventListener('mouseenter', () => {
-        gridTooltip.innerHTML = `<strong>${escapeHtml(it.title || 'Song')}</strong> — ${escapeHtml(st.toUpperCase())}${it.id ? ` · ID: ${escapeHtml(it.id)}` : ''}${it.error ? ` · ${escapeHtml(it.error)}` : ''}`;
-      });
-      cell.addEventListener('mouseleave', () => {
-        gridTooltip.innerHTML = '<strong>Tip:</strong> hover a square for details. Click a red square to retry.';
-      });
-      cell.addEventListener('click', async () => {
-        if (itemState(it) === 'failed') {
-          await downloadOne(it, idx, true);
-          renderPlaylist();
-        }
-      });
-      songGrid.appendChild(cell);
-    });
-    updateCounts();
-  }
-
-  function matchesFilter(it){
-    if (activeFilter === 'all') return true;
-    return itemState(it) === activeFilter;
-  }
 
   function renderPlaylist(){
     plList.innerHTML = '';
-    const q = (plSearch?.value || '').trim().toLowerCase();
+    let dupCount = 0;
     playlistItems.forEach((it, idx) => {
-      const st = itemState(it);
       const exists = !!(it.id && existingIds[it.id]);
+      if (exists) dupCount++;
       const row = document.createElement('label');
-      row.className = 'pl-item' + ((q && !(it.title||'').toLowerCase().includes(q)) ? ' hidden' : '') + (!matchesFilter(it) ? ' hidden' : '');
-      row.dataset.idx = String(idx);
-      const badge = st === 'done'
-        ? '<span class="pl-badge exists">Already/downloaded (ID match)</span>'
-        : st === 'failed' ? '<span class="pl-badge" style="background:#fdeceb;color:#b24a43;border-color:#f0d2cf">Failed — retry</span>'
-        : st === 'running' ? '<span class="pl-badge" style="background:#fbf4df;color:#8a6511;border-color:#efe2b8">Running</span>'
-        : '<span class="pl-badge" style="background:#faeef3;color:#9a4f72;border-color:#efd6e2">Pending</span>';
+      row.className = 'pl-item';
       row.innerHTML = `
-        <input type="checkbox" data-idx="${idx}" ${it.selected ? 'checked' : ''} />
-        <img class="pl-thumb" src="${escapeHtml(it.thumbnail || '')}" alt="" loading="lazy" />
+        <input type="checkbox" data-idx="${idx}" ${exists ? '' : 'checked'} />
+        <img class="pl-thumb" src="${it.thumbnail || ''}" alt="" loading="lazy" />
         <div style="min-width:0;flex:1">
-          <div class="pl-title">${escapeHtml(it.title || '')} ${badge}</div>
-          <div class="pl-sub">${escapeHtml(it.uploader || '')}${it.duration_text ? ' · ' + escapeHtml(it.duration_text) : ''}${it.id ? ' · ' + escapeHtml(it.id) : ''}${it.error ? ' · ' + escapeHtml(it.error) : ''}</div>
-        </div>
-        ${st==='failed' ? `<div class="pl-actions"><button type="button" class="pl-retry" data-retry-idx="${idx}">Retry</button></div>` : ''}`;
-      const cb = row.querySelector('input[type="checkbox"]');
-      cb.addEventListener('change', () => { it.selected = cb.checked; updateMetaAndStorage(); });
-      const retryBtn = row.querySelector('[data-retry-idx]');
-      if (retryBtn) retryBtn.addEventListener('click', async (e) => { e.preventDefault(); e.stopPropagation(); await downloadOne(it, idx, true); renderPlaylist(); });
+          <div class="pl-title">${escapeHtml(it.title || '')}${exists ? '<span class="pl-badge exists">Already in folder (by YouTube ID)</span>' : ''}</div>
+          <div class="pl-sub">${escapeHtml(it.uploader || '')}${it.duration_text ? ' · ' + escapeHtml(it.duration_text) : ''}${it.id ? ' · ' + escapeHtml(it.id) : ''}</div>
+        </div>`;
       plList.appendChild(row);
     });
-    renderGrid();
-    updateMetaAndStorage();
-  }
-
-  function updateMetaAndStorage(){
     const total = playlistItems.length;
-    const selected = playlistItems.filter(it=>it.selected).length;
-    let dupCount = 0; playlistItems.forEach(it=>{ if(it.id && existingIds[it.id]) dupCount++; });
-    const c = updateCounts();
-    if (plMeta) plMeta.textContent = `${total} songs · ${selected} selected · ${dupCount} already in destination · ${c.failed} failed`;
-    updateStorageUI();
+    const selected = plList.querySelectorAll('input[type="checkbox"]:checked').length;
+    plMeta.textContent = `${total} songs loaded · ${selected} selected · ${dupCount} already in destination (detected by YouTube ID)`;
+    plList.onchange = () => {
+      const sel = plList.querySelectorAll('input[type="checkbox"]:checked').length;
+      let d=0; playlistItems.forEach(it=>{ if(it.id && existingIds[it.id]) d++; });
+      plMeta.textContent = `${total} songs loaded · ${sel} selected · ${d} already in destination (detected by YouTube ID)`;
+    };
   }
 
-  function applyFilters(){
-    const q = (plSearch?.value || '').trim().toLowerCase();
-    Array.from(plList.querySelectorAll('.pl-item')).forEach(row => {
-      const idx = Number(row.dataset.idx);
-      const it = playlistItems[idx];
-      if (!it) return;
-      const show = (!q || (it.title||'').toLowerCase().includes(q)) && matchesFilter(it);
-      row.classList.toggle('hidden', !show);
-    });
-    const visible = Array.from(plList.querySelectorAll('.pl-item:not(.hidden)')).length;
-    const note = document.getElementById('mcFilterNote');
-    if (note) note.textContent = activeFilter === 'all' ? '' : `Showing ${visible} ${activeFilter} item(s)`;
-  }
-
-  filterBtns.forEach(btn => btn.addEventListener('click', () => {
-    activeFilter = btn.dataset.filter || 'all';
-    filterBtns.forEach(b => b.classList.toggle('active', b === btn));
-    applyFilters();
-  }));
-  if (plSearch) plSearch.addEventListener('input', applyFilters);
-  if (selectAllBtn) selectAllBtn.addEventListener('click', () => { playlistItems.forEach(it=>it.selected=true); renderPlaylist(); applyFilters(); });
-  if (deselectAllBtn) deselectAllBtn.addEventListener('click', () => { playlistItems.forEach(it=>it.selected=false); renderPlaylist(); applyFilters(); });
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
   async function loadPlaylist(){
     const url = (playlistInput.value || '').trim();
     if (!url) { setPlStatus('Paste a playlist link first.', 'error'); return; }
-    loadPlaylistBtn.disabled = true; scanBtn.disabled = true; downloadSelectedBtn.disabled = true; retryFailedBtn.disabled = true;
+    loadPlaylistBtn.disabled = true; scanBtn.disabled = true; downloadSelectedBtn.disabled = true;
     setPlStatus('Loading playlist...');
     try {
       const res = await fetch(API_BASE + '/api/playlist?url=' + encodeURIComponent(url));
       const data = await res.json().catch(()=> ({}));
       if (!res.ok) throw new Error(data.error || 'Could not load playlist.');
-      playlistItems = (data.entries || []).map(e => ({...e, selected: true, status: 'pending', error: ''}));
+      playlistItems = (data.entries || []).map(e => ({...e, selected: true}));
       existingIds = {};
-      scanStats = null;
+      // auto-scan if save dir provided
       const saveDir = (saveDirInput.value || '').trim();
       if (saveDir) {
         try {
           const sr = await fetch(API_BASE + '/api/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({save_dir: saveDir})});
           const sd = await sr.json().catch(()=>({}));
-          if (sr.ok) { existingIds = sd.ids || {}; scanStats = sd; }
+          if (sr.ok) existingIds = sd.ids || {};
         } catch(e) {}
       }
       renderPlaylist();
-      applyFilters();
-      setPlStatus(`Loaded "${data.title || 'Playlist'}" (${playlistItems.length} songs). All selected by default.`, 'ok');
+      setPlStatus(`Loaded "${data.title || 'Playlist'}" (${playlistItems.length} songs).`, 'ok');
     } catch(e) {
       setPlStatus(e.message || 'Failed to load playlist.', 'error');
     } finally {
-      loadPlaylistBtn.disabled = false; scanBtn.disabled = false; downloadSelectedBtn.disabled = false; retryFailedBtn.disabled = false;
+      loadPlaylistBtn.disabled = false; scanBtn.disabled = false; downloadSelectedBtn.disabled = false;
     }
   }
 
@@ -605,96 +451,60 @@
     const saveDir = (saveDirInput.value || '').trim();
     if (!saveDir) { setPlStatus('Set a Save to folder path first.', 'error'); return; }
     scanBtn.disabled = true;
-    setPlStatus('Scanning destination for existing songs and storage...');
+    setPlStatus('Scanning destination for existing songs (by YouTube ID)...');
     try {
       const sr = await fetch(API_BASE + '/api/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({save_dir: saveDir})});
       const sd = await sr.json().catch(()=>({}));
       if (!sr.ok) throw new Error(sd.error || 'Scan failed.');
       existingIds = sd.ids || {};
-      scanStats = sd;
-      renderPlaylist(); applyFilters();
-      setPlStatus(`Scan complete. ${Object.keys(existingIds).length} known IDs found. ${sd.free_text ? ('Free space: '+sd.free_text+'.') : ''}`, 'ok');
+      renderPlaylist();
+      setPlStatus(`Scan complete. Found ${Object.keys(existingIds).length} existing downloaded IDs in destination.`, 'ok');
     } catch(e) {
       setPlStatus(e.message || 'Scan failed.', 'error');
     } finally { scanBtn.disabled = false; }
   }
 
-  async function downloadOne(it, idx, force){
-    const saveDir = (saveDirInput.value || '').trim();
-    if (!saveDir) { setPlStatus('Set a Save to folder path first (USB/folder).', 'error'); return {ok:false}; }
-    if (!force && it.id && existingIds[it.id]) { it.status = 'skipped'; return {ok:true, skipped:true}; }
-    it.status = 'running'; it.error = ''; renderGrid(); updateMetaAndStorage();
-    setPlStatus(`Downloading: ${it.title}`);
-    setProgress({percent: 0, status_text:`${it.title}`, speed:'—', eta:'—'});
-    try {
-      const startRes = await fetch(API_BASE + '/api/jobs/start', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ url: it.url || ('https://www.youtube.com/watch?v='+it.id), filename: sanitizeName(it.title)||'track', save_dir: saveDir, video_id: it.id || '' })
-      });
-      const startData = await startRes.json().catch(()=>({}));
-      if (!startRes.ok) throw new Error(startData.error || 'Start failed');
-      const final = await waitForJob(startData.job_id);
-      if (final.status === 'done') {
-        it.status = 'done'; it.error=''; if (it.id) existingIds[it.id] = {filename: final.filename};
-        setPlStatus(`Saved: ${final.filename}`, 'ok');
-        renderGrid(); updateMetaAndStorage();
-        return {ok:true};
-      } else {
-        it.status = 'failed'; it.error = final.error || 'error';
-        setPlStatus(`Failed: ${it.title} (${it.error})`, 'error');
-        renderGrid(); updateMetaAndStorage();
-        return {ok:false};
-      }
-    } catch(e) {
-      it.status = 'failed'; it.error = e.message || 'error';
-      setPlStatus(`Failed: ${it.title}`, 'error');
-      renderGrid(); updateMetaAndStorage();
-      return {ok:false};
-    }
-  }
-
   async function downloadSelected(){
     const saveDir = (saveDirInput.value || '').trim();
     if (!saveDir) { setPlStatus('Set a Save to folder path first (USB/folder).', 'error'); return; }
-    const selected = playlistItems.map((it, idx)=>({it, idx})).filter(x=>x.it.selected);
+    const checks = Array.from(plList.querySelectorAll('input[type="checkbox"]'));
+    const selected = checks.filter(c=>c.checked).map(c => playlistItems[Number(c.dataset.idx)]).filter(Boolean);
     if (!selected.length) { setPlStatus('No songs selected.', 'error'); return; }
-    downloadSelectedBtn.disabled = true; loadPlaylistBtn.disabled = true; scanBtn.disabled = true; retryFailedBtn.disabled = true;
+    downloadSelectedBtn.disabled = true; loadPlaylistBtn.disabled = true; scanBtn.disabled = true;
     setBusy(true);
     let okCount=0, failCount=0, skipCount=0;
     try {
-      for (let n=0;n<selected.length;n++){
-        const {it, idx} = selected[n];
-        const state = itemState(it);
-        if (state === 'done') { skipCount++; continue; }
-        setPlStatus(`Downloading ${n+1}/${selected.length}: ${it.title}`);
-        const r = await downloadOne(it, idx, false);
-        if (r.skipped) skipCount++; else if (r.ok) okCount++; else failCount++;
-        renderPlaylist(); applyFilters();
+      for (let i=0;i<selected.length;i++){
+        const it = selected[i];
+        if (it.id && existingIds[it.id]) { skipCount++; setPlStatus(`Skipping (${i+1}/${selected.length}) already exists: ${it.title}`); continue; }
+        setPlStatus(`Downloading ${i+1}/${selected.length}: ${it.title}`);
+        setProgress({percent: (i/selected.length)*100, status_text:`${i+1}/${selected.length} ${it.title}`, speed:'—', eta:'—'});
+        try {
+          const startRes = await fetch(API_BASE + '/api/jobs/start', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ url: it.url || ('https://www.youtube.com/watch?v='+it.id), filename: sanitizeName(it.title)||'track', save_dir: saveDir, video_id: it.id || '' })
+          });
+          const startData = await startRes.json().catch(()=>({}));
+          if (!startRes.ok) throw new Error(startData.error || 'Start failed');
+          const final = await waitForJob(startData.job_id);
+          if (final.status === 'done') { okCount++; if (it.id) existingIds[it.id] = {filename: final.filename}; setPlStatus(`Saved ${i+1}/${selected.length}: ${final.filename}`, 'ok'); }
+          else { failCount++; setPlStatus(`Failed ${i+1}/${selected.length}: ${it.title} (${final.error||'error'})`, 'error'); }
+        } catch(e) { failCount++; setPlStatus(`Failed ${i+1}/${selected.length}: ${it.title}`, 'error'); }
       }
       setProgress({percent:100, status_text:'Playlist done', speed:'—', eta:'—'});
-      setPlStatus(`Playlist done. Downloaded: ${okCount}, Failed: ${failCount}, Skipped/already done: ${skipCount}.`, failCount? 'error':'ok');
-      renderPlaylist(); applyFilters();
+      setPlStatus(`Playlist done. Downloaded: ${okCount}, Failed: ${failCount}, Skipped: ${skipCount}.`, failCount? 'error':'ok');
+      renderPlaylist();
     } finally {
       setBusy(false);
-      downloadSelectedBtn.disabled = false; loadPlaylistBtn.disabled = false; scanBtn.disabled = false; retryFailedBtn.disabled = false;
+      downloadSelectedBtn.disabled = false; loadPlaylistBtn.disabled = false; scanBtn.disabled = false;
     }
-  }
-
-  async function retryFailed(){
-    const failed = playlistItems.filter(it => itemState(it) === 'failed');
-    if (!failed.length) { setPlStatus('No failed songs to retry.', 'ok'); return; }
-    // mark as pending and run selected-style loop over them
-    failed.forEach(it => { it.status = 'pending'; it.error=''; it.selected = true; });
-    renderPlaylist(); applyFilters();
-    await downloadSelected();
   }
 
   if (loadPlaylistBtn) loadPlaylistBtn.addEventListener('click', loadPlaylist);
   if (scanBtn) scanBtn.addEventListener('click', scanDestination);
   if (downloadSelectedBtn) downloadSelectedBtn.addEventListener('click', downloadSelected);
-  if (retryFailedBtn) retryFailedBtn.addEventListener('click', retryFailed);
 
-  // Donation QR modal  // Donation QR modal
+  // Donation QR modal
   const qrButton = document.getElementById('qrButton');
   const qrModal = document.getElementById('qrModal');
   const qrModalBackdrop = document.getElementById('qrModalBackdrop');
