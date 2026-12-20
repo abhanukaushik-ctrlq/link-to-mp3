@@ -67,6 +67,32 @@ brew install python ffmpeg
 curl -fsSL "https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.sh?$(date +%s)" | bash
 ```
 
+The installer automatically:
+- checks Python 3 and venv support
+- installs **ffmpeg** via your package manager when possible (`apt`/`dnf`/`pacman`/`zypper`)
+- installs Link2MP3 in an isolated local environment
+- creates a desktop/application launcher (best effort)
+
+### Linux manual prerequisites (if needed)
+
+**Ubuntu/Debian**
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip python3-full ffmpeg curl git
+```
+
+**Fedora**
+```bash
+sudo dnf install -y python3 python3-pip ffmpeg curl git
+```
+
+**Arch**
+```bash
+sudo pacman -S --needed python python-pip ffmpeg curl git
+```
+
+Then re-run the installer command above.
+
 ## Quick Start (Windows PowerShell)
 
 ```powershell
@@ -103,10 +129,11 @@ link2mp3
 
 ## Troubleshooting
 
-- **`ffmpeg not found`** — install ffmpeg and relaunch (`brew install ffmpeg` on macOS).
-- **`python3: command not found` (macOS)** — install Python: `brew install python`.
+- **`ffmpeg not found`** — install ffmpeg and relaunch (`brew install ffmpeg` on macOS, `sudo apt install ffmpeg` on Ubuntu/Debian).
+- **`python3: command not found`** — install Python 3 (macOS: `brew install python`, Ubuntu/Debian: `sudo apt install python3`).
 - **Homebrew not found (macOS)** — install Homebrew, then rerun installer.
-- **Apple Silicon PATH issue** — run `eval "$(/opt/homebrew/bin/brew shellenv)"` and reopen Terminal.
+- **Apple Silicon PATH issue (macOS)** — run `eval "$(/opt/homebrew/bin/brew shellenv)"` and reopen Terminal.
+- **Linux venv/pip errors** — install `python3-venv python3-full` (Ubuntu/Debian) and rerun installer.
 - **Failed to fetch after update** — stop old server (`pkill -f link2mp3`), relaunch, hard refresh browser.
 - **Spotify result mismatch** — use a direct YouTube/YouTube Music link for exact matching.
 - **Desktop shortcut not opening** — run `link2mp3 --install-desktop`.
