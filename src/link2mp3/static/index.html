@@ -98,6 +98,28 @@
       </div>
     </section>
 
+    <section class="card">
+      <div class="note-head">
+        <span class="note-dot" style="background:#2a7a64"></span>
+        <p class="note-title">Playlist migration (new)</p>
+      </div>
+      <p class="hint" style="margin-top:0;margin-bottom:14px;">Paste a playlist link, load songs, untick what you don't want, and download the rest to your folder/USB. Duplicates are checked by YouTube video ID.</p>
+      <label class="field">
+        <span class="label">Playlist link</span>
+        <div class="input-row">
+          <input id="playlistInput" type="url" placeholder="https://music.youtube.com/playlist?list=..." autocomplete="off" spellcheck="false" />
+          <button id="loadPlaylistBtn" class="btn btn-secondary" type="button"><span class="btn-text">Load playlist</span></button>
+        </div>
+      </label>
+      <div class="actions" style="margin-top:14px;">
+        <button id="scanBtn" class="btn btn-secondary" type="button"><span class="btn-text">Scan destination for duplicates</span></button>
+        <button id="downloadSelectedBtn" class="btn btn-primary" type="button"><span class="btn-text">Download selected</span></button>
+        <p class="status" id="plStatus">No playlist loaded.</p>
+      </div>
+      <div class="pl-meta" id="plMeta"></div>
+      <div class="pl-list" id="plList"></div>
+    </section>
+
     <section class="card card-note">
       <div class="note-head">
         <span class="note-dot"></span>

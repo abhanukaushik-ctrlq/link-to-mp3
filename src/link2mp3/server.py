@@ -442,7 +442,94 @@ def download():
         return jsonify({"error": str(e)}), 500
 
 
-def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str) -> None:
+def _yt_dlp_playlist(url: str) -> Dict[str, Any]:
+    cmd = _yt_dlp_cmd() + _yt_dlp_base_args() + [
+        "--dump-single-json", "--flat-playlist", "--no-warnings", "--skip-download", url,
+    ]
+    p = _run(cmd, timeout=180)
+    if p.returncode != 0:
+        msg = (p.stderr or p.stdout or "yt-dlp failed").strip().splitlines()[-1]
+        raise RuntimeError(msg)
+    return json.loads(p.stdout)
+
+
+def _manifest_path(save_dir: Path) -> Path:
+    return save_dir / ".link2mp3-manifest.json"
+
+
+def _load_manifest(save_dir: Path) -> Dict[str, Any]:
+    p = _manifest_path(save_dir)
+    if not p.exists():
+        return {"ids": {}, "files": {}}
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {"ids": {}, "files": {}}
+
+
+def _save_manifest(save_dir: Path, data: Dict[str, Any]) -> None:
+    p = _manifest_path(save_dir)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(p)
+
+
+def _manifest_add(save_dir: Path, video_id: str, filename: str) -> None:
+    if not save_dir or not video_id:
+        return
+    data = _load_manifest(save_dir)
+    data.setdefault("ids", {})[video_id] = {"filename": filename, "ts": int(time.time())}
+    data.setdefault("files", {})[filename] = video_id
+    _save_manifest(save_dir, data)
+
+
+def _ffprobe_video_id(path: Path) -> Optional[str]:
+    ffmpeg = _which("ffmpeg")
+    if not ffmpeg:
+        return None
+    try:
+        # ffmpeg prints metadata to stderr when outputting nothing
+        r = subprocess.run([ffmpeg, "-hide_banner", "-i", str(path), "-f", "ffmetadata", "-"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=20)
+        text = (r.stdout or "") + "\n" + (r.stderr or "")
+        m = re.search(r"ytid\s*[:=]\s*([A-Za-z0-9_-]{6,})", text, re.I)
+        if m:
+            return m.group(1)
+        m = re.search(r"(?:youtube\.com/watch\?v=|youtu\.be/)([A-Za-z0-9_-]{6,})", text)
+        if m:
+            return m.group(1)
+    except Exception:
+        return None
+    return None
+
+
+def _scan_existing_ids(save_dir: Path) -> Dict[str, Any]:
+    data = _load_manifest(save_dir)
+    ids = dict(data.get("ids") or {})
+    # also scan mp3 files metadata when manifest misses
+    for mp3 in save_dir.glob("*.mp3"):
+        vid = ids.get(None)
+        found = None
+        # manifest by filename
+        by_file = (data.get("files") or {}).get(mp3.name)
+        if by_file:
+            ids[by_file] = {"filename": mp3.name, "ts": int(mp3.stat().st_mtime)}
+            continue
+        # try metadata
+        found = _ffprobe_video_id(mp3)
+        if found:
+            ids[found] = {"filename": mp3.name, "ts": int(mp3.stat().st_mtime)}
+            data.setdefault("files", {})[mp3.name] = found
+    # save back updated manifest
+    data["ids"] = ids
+    try:
+        _save_manifest(save_dir, data)
+    except Exception:
+        pass
+    return {"ids": ids, "count": len(ids)}
+
+
+def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str, video_id: str = "") -> None:
     job_dir = Path(tempfile.mkdtemp(prefix="ytmp3_", dir=str(DOWNLOAD_DIR)))
     out_tpl = str(job_dir / "%(id)s.%(ext)s")
     try:
@@ -453,9 +540,14 @@ def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str)
 
         cmd = _yt_dlp_cmd() + _yt_dlp_base_args() + [
             "-x", "--audio-format", "mp3", "--audio-quality", "0",
+            "--embed-thumbnail", "--add-metadata",
+            "--convert-thumbnails", "jpg",
             "--no-playlist", "--no-warnings", "--newline", "--progress",
             "-o", out_tpl,
         ]
+        # embed video id in metadata for duplicate detection
+        if video_id:
+            cmd += ["--parse-metadata", f"{video_id}:%(meta_comment)s", "--parse-metadata", "ytid:%(meta_comment)s"]
         ff_loc = _ffmpeg_location()
         if ff_loc:
             cmd += ["--ffmpeg-location", ff_loc]
@@ -518,6 +610,16 @@ def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str)
             except Exception:
                 pass
             saved_path = str(dest)
+            # record manifest for duplicate detection
+            vid = video_id
+            if not vid:
+                # try to infer from filename/url patterns
+                vid = ""
+            if vid:
+                try:
+                    _manifest_add(dest_dir, vid, final_name)
+                except Exception:
+                    pass
 
         # Keep a copy for browser download
         final_path = job_dir / final_name
@@ -535,6 +637,7 @@ def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str)
             saved_path=saved_path,
             size=size,
             size_text=_human_bytes(size),
+            video_id=video_id,
         )
     except subprocess.TimeoutExpired:
         _job_update(job_id, status="error", error="Conversion timed out.", status_text="Failed")
@@ -548,6 +651,7 @@ def jobs_start():
     url = (body.get("url") or "").strip()
     requested_name = _clean_filename(body.get("filename") or "track")
     save_dir = (body.get("save_dir") or "").strip()
+    video_id = (body.get("video_id") or "").strip()
 
     if not url:
         return jsonify({"error": "Missing url."}), 400
@@ -569,13 +673,62 @@ def jobs_start():
             "url": url,
             "filename": requested_name + ".mp3",
             "save_dir": save_dir,
+            "video_id": video_id,
             "created_at": time.time(),
             "updated_at": time.time(),
         }
 
-    t = threading.Thread(target=_run_download_job, args=(job_id, url, requested_name, save_dir), daemon=True)
+    t = threading.Thread(target=_run_download_job, args=(job_id, url, requested_name, save_dir, video_id), daemon=True)
     t.start()
     return jsonify({"job_id": job_id})
+
+
+@app.get("/api/playlist")
+def playlist_info():
+    url = (request.args.get("url") or "").strip()
+    if not url:
+        return jsonify({"error": "Missing url parameter."}), 400
+    try:
+        data = _yt_dlp_playlist(url)
+        entries = []
+        for e in (data.get("entries") or []):
+            if not e:
+                continue
+            vid = e.get("id") or ""
+            title = (e.get("title") or "").strip()
+            if not title:
+                continue
+            entries.append({
+                "id": vid,
+                "title": title,
+                "url": f"https://www.youtube.com/watch?v={vid}" if vid else (e.get("url") or ""),
+                "duration": e.get("duration"),
+                "duration_text": _duration_text(e.get("duration")),
+                "thumbnail": e.get("thumbnail") or (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""),
+                "uploader": e.get("uploader") or e.get("channel") or "",
+            })
+        return jsonify({
+            "title": data.get("title") or "Playlist",
+            "count": len(entries),
+            "entries": entries,
+        })
+    except subprocess.TimeoutExpired:
+        return jsonify({"error": "Timed out while loading playlist."}), 504
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.post("/api/scan")
+def scan_folder():
+    body = request.get_json(silent=True) or {}
+    save_dir = (body.get("save_dir") or "").strip()
+    if not save_dir:
+        return jsonify({"error": "Missing save_dir"}), 400
+    d = Path(save_dir).expanduser()
+    if not d.exists() or not d.is_dir():
+        return jsonify({"error": f"Folder not found: {d}"}), 400
+    result = _scan_existing_ids(d)
+    return jsonify({"save_dir": str(d), **result})
 
 
 @app.get("/api/jobs/<job_id>")

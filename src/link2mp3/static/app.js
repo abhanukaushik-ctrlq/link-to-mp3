@@ -369,6 +369,134 @@
     }
   });
 
+  // Playlist migration
+  const playlistInput = document.getElementById('playlistInput');
+  const loadPlaylistBtn = document.getElementById('loadPlaylistBtn');
+  const scanBtn = document.getElementById('scanBtn');
+  const downloadSelectedBtn = document.getElementById('downloadSelectedBtn');
+  const plStatus = document.getElementById('plStatus');
+  const plMeta = document.getElementById('plMeta');
+  const plList = document.getElementById('plList');
+  let playlistItems = [];
+  let existingIds = {};
+
+  function setPlStatus(msg, type){ plStatus.textContent = msg; plStatus.className = 'status' + (type?' '+type:''); }
+
+  function renderPlaylist(){
+    plList.innerHTML = '';
+    let dupCount = 0;
+    playlistItems.forEach((it, idx) => {
+      const exists = !!(it.id && existingIds[it.id]);
+      if (exists) dupCount++;
+      const row = document.createElement('label');
+      row.className = 'pl-item';
+      row.innerHTML = `
+        <input type="checkbox" data-idx="${idx}" ${exists ? '' : 'checked'} />
+        <img class="pl-thumb" src="${it.thumbnail || ''}" alt="" loading="lazy" />
+        <div style="min-width:0;flex:1">
+          <div class="pl-title">${escapeHtml(it.title || '')}${exists ? '<span class="pl-badge exists">Already in folder (by YouTube ID)</span>' : ''}</div>
+          <div class="pl-sub">${escapeHtml(it.uploader || '')}${it.duration_text ? ' · ' + escapeHtml(it.duration_text) : ''}${it.id ? ' · ' + escapeHtml(it.id) : ''}</div>
+        </div>`;
+      plList.appendChild(row);
+    });
+    const total = playlistItems.length;
+    const selected = plList.querySelectorAll('input[type="checkbox"]:checked').length;
+    plMeta.textContent = `${total} songs loaded · ${selected} selected · ${dupCount} already in destination (detected by YouTube ID)`;
+    plList.onchange = () => {
+      const sel = plList.querySelectorAll('input[type="checkbox"]:checked').length;
+      let d=0; playlistItems.forEach(it=>{ if(it.id && existingIds[it.id]) d++; });
+      plMeta.textContent = `${total} songs loaded · ${sel} selected · ${d} already in destination (detected by YouTube ID)`;
+    };
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  async function loadPlaylist(){
+    const url = (playlistInput.value || '').trim();
+    if (!url) { setPlStatus('Paste a playlist link first.', 'error'); return; }
+    loadPlaylistBtn.disabled = true; scanBtn.disabled = true; downloadSelectedBtn.disabled = true;
+    setPlStatus('Loading playlist...');
+    try {
+      const res = await fetch(API_BASE + '/api/playlist?url=' + encodeURIComponent(url));
+      const data = await res.json().catch(()=> ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not load playlist.');
+      playlistItems = (data.entries || []).map(e => ({...e, selected: true}));
+      existingIds = {};
+      // auto-scan if save dir provided
+      const saveDir = (saveDirInput.value || '').trim();
+      if (saveDir) {
+        try {
+          const sr = await fetch(API_BASE + '/api/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({save_dir: saveDir})});
+          const sd = await sr.json().catch(()=>({}));
+          if (sr.ok) existingIds = sd.ids || {};
+        } catch(e) {}
+      }
+      renderPlaylist();
+      setPlStatus(`Loaded "${data.title || 'Playlist'}" (${playlistItems.length} songs).`, 'ok');
+    } catch(e) {
+      setPlStatus(e.message || 'Failed to load playlist.', 'error');
+    } finally {
+      loadPlaylistBtn.disabled = false; scanBtn.disabled = false; downloadSelectedBtn.disabled = false;
+    }
+  }
+
+  async function scanDestination(){
+    const saveDir = (saveDirInput.value || '').trim();
+    if (!saveDir) { setPlStatus('Set a Save to folder path first.', 'error'); return; }
+    scanBtn.disabled = true;
+    setPlStatus('Scanning destination for existing songs (by YouTube ID)...');
+    try {
+      const sr = await fetch(API_BASE + '/api/scan', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({save_dir: saveDir})});
+      const sd = await sr.json().catch(()=>({}));
+      if (!sr.ok) throw new Error(sd.error || 'Scan failed.');
+      existingIds = sd.ids || {};
+      renderPlaylist();
+      setPlStatus(`Scan complete. Found ${Object.keys(existingIds).length} existing downloaded IDs in destination.`, 'ok');
+    } catch(e) {
+      setPlStatus(e.message || 'Scan failed.', 'error');
+    } finally { scanBtn.disabled = false; }
+  }
+
+  async function downloadSelected(){
+    const saveDir = (saveDirInput.value || '').trim();
+    if (!saveDir) { setPlStatus('Set a Save to folder path first (USB/folder).', 'error'); return; }
+    const checks = Array.from(plList.querySelectorAll('input[type="checkbox"]'));
+    const selected = checks.filter(c=>c.checked).map(c => playlistItems[Number(c.dataset.idx)]).filter(Boolean);
+    if (!selected.length) { setPlStatus('No songs selected.', 'error'); return; }
+    downloadSelectedBtn.disabled = true; loadPlaylistBtn.disabled = true; scanBtn.disabled = true;
+    setBusy(true);
+    let okCount=0, failCount=0, skipCount=0;
+    try {
+      for (let i=0;i<selected.length;i++){
+        const it = selected[i];
+        if (it.id && existingIds[it.id]) { skipCount++; setPlStatus(`Skipping (${i+1}/${selected.length}) already exists: ${it.title}`); continue; }
+        setPlStatus(`Downloading ${i+1}/${selected.length}: ${it.title}`);
+        setProgress({percent: (i/selected.length)*100, status_text:`${i+1}/${selected.length} ${it.title}`, speed:'—', eta:'—'});
+        try {
+          const startRes = await fetch(API_BASE + '/api/jobs/start', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ url: it.url || ('https://www.youtube.com/watch?v='+it.id), filename: sanitizeName(it.title)||'track', save_dir: saveDir, video_id: it.id || '' })
+          });
+          const startData = await startRes.json().catch(()=>({}));
+          if (!startRes.ok) throw new Error(startData.error || 'Start failed');
+          const final = await waitForJob(startData.job_id);
+          if (final.status === 'done') { okCount++; if (it.id) existingIds[it.id] = {filename: final.filename}; setPlStatus(`Saved ${i+1}/${selected.length}: ${final.filename}`, 'ok'); }
+          else { failCount++; setPlStatus(`Failed ${i+1}/${selected.length}: ${it.title} (${final.error||'error'})`, 'error'); }
+        } catch(e) { failCount++; setPlStatus(`Failed ${i+1}/${selected.length}: ${it.title}`, 'error'); }
+      }
+      setProgress({percent:100, status_text:'Playlist done', speed:'—', eta:'—'});
+      setPlStatus(`Playlist done. Downloaded: ${okCount}, Failed: ${failCount}, Skipped: ${skipCount}.`, failCount? 'error':'ok');
+      renderPlaylist();
+    } finally {
+      setBusy(false);
+      downloadSelectedBtn.disabled = false; loadPlaylistBtn.disabled = false; scanBtn.disabled = false;
+    }
+  }
+
+  if (loadPlaylistBtn) loadPlaylistBtn.addEventListener('click', loadPlaylist);
+  if (scanBtn) scanBtn.addEventListener('click', scanDestination);
+  if (downloadSelectedBtn) downloadSelectedBtn.addEventListener('click', downloadSelected);
+
   // Donation QR modal
   const qrButton = document.getElementById('qrButton');
   const qrModal = document.getElementById('qrModal');
