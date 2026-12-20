@@ -707,6 +707,21 @@ def playlist_info():
                 "thumbnail": e.get("thumbnail") or (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""),
                 "uploader": e.get("uploader") or e.get("channel") or "",
             })
+        # If it's a single video URL (not a playlist), return it as a 1-item list
+        if not entries:
+            vid = data.get("id") or ""
+            title = (data.get("title") or "").strip()
+            webpage = data.get("webpage_url") or url
+            if title and (vid or webpage):
+                entries = [{
+                    "id": vid,
+                    "title": title,
+                    "url": f"https://www.youtube.com/watch?v={vid}" if vid else webpage,
+                    "duration": data.get("duration"),
+                    "duration_text": _duration_text(data.get("duration")),
+                    "thumbnail": data.get("thumbnail") or (f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""),
+                    "uploader": data.get("uploader") or data.get("channel") or "",
+                }]
         return jsonify({
             "title": data.get("title") or "Playlist",
             "count": len(entries),
