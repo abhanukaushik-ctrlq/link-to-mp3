@@ -127,6 +127,8 @@ def _require_auth():
     else:
         # main app page
         if p == "/" and not _auth_user():
+            if SUPABASE_URL and SUPABASE_ANON_KEY:
+                return redirect("/login.html")
             if _user_count() == 0:
                 return redirect("/login.html?mode=signup")
             return redirect("/login.html")
@@ -904,8 +906,9 @@ def jobs_file(job_id: str):
 
 
 # Static frontend
-SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
-SUPABASE_ANON_KEY = (os.environ.get("SUPABASE_ANON_KEY") or "").strip()
+# Defaults enable built-in Google/GitHub sign-in (Supabase). Override with env vars if needed.
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "https://wxwjwuxeubipmiwrikvq.supabase.co").rstrip("/")
+SUPABASE_ANON_KEY = (os.environ.get("SUPABASE_ANON_KEY") or "sb_publishable_GBc86qzMZTAaRZ0ljgeVIQ_STzkFzqp").strip()
 
 
 @app.get("/api/config")

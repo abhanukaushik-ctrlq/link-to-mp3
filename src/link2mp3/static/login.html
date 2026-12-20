@@ -85,7 +85,7 @@
     function render() {
       const signup = mode === 'signup';
       titleEl.textContent = signup ? 'Create your account' : 'Welcome back';
-      subtitleEl.textContent = signup ? 'First-time setup. Create a local account to use Link2MP3 on this computer.' : 'Sign in to continue.';
+      subtitleEl.textContent = signup ? 'Sign in with Google/GitHub, or create a local account for this computer.' : 'Sign in with Google/GitHub, or use your local account.';
       submitBtn.textContent = signup ? 'Create account' : 'Sign in';
       toggleText.textContent = signup ? 'Already have an account?' : 'Need an account?';
       toggleBtn.textContent = signup ? 'Sign in' : 'Create account';
