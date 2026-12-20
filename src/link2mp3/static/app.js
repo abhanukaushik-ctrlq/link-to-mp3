@@ -32,6 +32,13 @@
   function setStatus(msg, type) {
     statusText.textContent = msg;
     statusText.className = 'status' + (type ? ' ' + type : '');
+    const bar = document.getElementById('statusbarText');
+    const dot = document.getElementById('statusDot');
+    if (bar) bar.textContent = msg;
+    if (dot) {
+      dot.style.background = type === 'error' ? '#d06a55' : (type === 'ok' ? '#3a9a6d' : '#3a9a6d');
+      dot.style.boxShadow = type === 'error' ? '0 0 0 4px rgba(208,106,85,.12)' : '0 0 0 4px rgba(58,154,109,.12)';
+    }
   }
 
   const saveDirInput = document.getElementById('saveDirInput');

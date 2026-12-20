@@ -779,3 +779,68 @@ code {
 .pl-sub{font-size:12px;color:#6e6c67;margin-top:3px}
 .pl-badge{display:inline-block;margin-left:8px;font-size:10px;padding:2px 6px;border-radius:999px;background:#efe7d8;color:#7a5a1a;border:1px solid #eadfca}
 .pl-badge.exists{background:#e6f2ec;color:#1f6a54;border-color:#cfe3d9}
+
+/* Bigger UI */
+body{font-size:18px}
+.app{width:min(980px,calc(100% - 48px))}
+.card{padding:32px}
+.hero h1{font-size:clamp(38px,6vw,64px)}
+.sub{font-size:19px}
+.label{font-size:15px}
+input[type="url"],input[type="text"]{padding:16px 18px;font-size:17px;min-height:54px}
+.btn{padding:16px 24px;font-size:16px;min-height:54px}
+.meta-title{font-size:18px}
+.meta-sub{font-size:14px}
+.hint{font-size:13px}
+
+/* Status bar */
+.statusbar{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  padding:14px 18px;margin:0 0 16px;border:1px solid #d8d3ca;border-radius:12px;
+  background:#fffdf9;box-shadow:var(--shadow);font-size:15px;
+}
+.statusbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#3a9a6d;box-shadow:0 0 0 4px rgba(58,154,109,.12);flex-shrink:0;animation:pulseDot 1.8s ease infinite}
+.statusbar-text{color:#33322f;font-weight:500}
+.statusbar-right{color:#6f6d67;font-family:var(--mono);font-size:12px}
+@keyframes pulseDot{0%,100%{box-shadow:0 0 0 4px rgba(58,154,109,.12)}50%{box-shadow:0 0 0 8px rgba(58,154,109,.08)}}
+
+/* Cat */
+.cat-card{display:flex;gap:24px;align-items:center;padding:24px 28px}
+.cat-stage{position:relative;width:180px;height:160px;flex-shrink:0}
+.cat{position:relative;width:140px;height:140px;margin:10px auto 0;animation:catBob 2.4s ease-in-out infinite}
+.cat-ear{position:absolute;top:8px;width:34px;height:34px;background:#f2c9a5;border:2px solid #5a4638;border-bottom:0;border-radius:8px 8px 0 0;transform:rotate(10deg);z-index:1}
+.cat-ear.left{left:18px;transform:rotate(-18deg)}
+.cat-ear.right{right:18px;transform:rotate(18deg)}
+.cat-ear::after{content:"";position:absolute;left:6px;top:6px;width:16px;height:18px;background:#f7dccc;border-radius:5px 5px 0 0}
+.cat-face{position:absolute;top:24px;left:18px;width:104px;height:84px;background:#f6d8bf;border:2px solid #5a4638;border-radius:50% 50% 45% 45%;z-index:3}
+.cat-eye{position:absolute;top:30px;width:14px;height:16px;background:#2f2c2a;border-radius:50%;overflow:hidden}
+.cat-eye.left{left:24px}.cat-eye.right{right:24px}
+.cat-pupil{display:block;width:6px;height:8px;background:#fff;border-radius:50%;margin:3px 0 0 5px;animation:blink 4s infinite}
+.cat-nose{position:absolute;left:47px;top:46px;width:10px;height:8px;background:#e8a89a;border-radius:2px 2px 6px 6px}
+.cat-mouth{position:absolute;left:42px;top:54px;width:20px;height:10px;border-bottom:2px solid #5a4638;border-radius:0 0 20px 20px}
+.cat-whisker{position:absolute;top:48px;width:26px;height:2px;background:#7a6a5f}
+.cat-whisker.w1{left:-8px;transform:rotate(8deg)} .cat-whisker.w2{left:-10px;top:56px;transform:rotate(-8deg)}
+.cat-whisker.w3{right:-8px;transform:rotate(-8deg)} .cat-whisker.w4{right:-10px;top:56px;transform:rotate(8deg)}
+.cat-body{position:absolute;left:20px;top:92px;width:100px;height:54px;background:#f6d8bf;border:2px solid #5a4638;border-radius:40px 40px 24px 24px;z-index:2}
+.cat-paw{position:absolute;bottom:-2px;width:24px;height:16px;background:#f7e2d2;border:2px solid #5a4638;border-radius:0 0 10px 10px}
+.cat-paw.left{left:18px;animation:pawTap 1.2s ease-in-out infinite}
+.cat-paw.right{right:18px;animation:pawTap 1.2s ease-in-out infinite .6s}
+.cat-tail{position:absolute;right:-2px;top:92px;width:54px;height:18px;border:3px solid #5a4638;border-left:0;border-bottom:0;border-radius:0 30px 0 0;transform-origin:left center;animation:tailWag 1.2s ease-in-out infinite}
+.music-notes span{position:absolute;font-size:24px;color:#1f6a54;opacity:0;animation:noteFloat 2.8s ease-in-out infinite}
+.music-notes span:nth-child(1){right:8px;top:10px;animation-delay:0s}
+.music-notes span:nth-child(2){right:-6px;top:40px;animation-delay:.9s}
+.music-notes span:nth-child(3){right:18px;top:60px;animation-delay:1.6s}
+.cat-copy{min-width:0}
+.cat-title{margin:0 0 8px;font-size:28px;font-weight:700;color:#1f1f1d}
+.cat-text{margin:0;font-size:17px;line-height:1.75;color:#55534f}
+@keyframes catBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes tailWag{0%,100%{transform:rotate(10deg)}50%{transform:rotate(35deg)}}
+@keyframes pawTap{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+@keyframes noteFloat{0%{opacity:0;transform:translateY(10px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translateY(-28px) scale(1.1)}}
+
+@media (max-width: 720px){
+  .cat-card{flex-direction:column;align-items:flex-start}
+  .statusbar{flex-direction:column;align-items:flex-start}
+}
