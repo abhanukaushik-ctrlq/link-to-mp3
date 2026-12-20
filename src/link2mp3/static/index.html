@@ -117,7 +117,10 @@
         <p class="note-title">Support Link2MP3</p>
       </div>
       <div class="donate-wrap">
-        <img src="donate-qr.png" alt="Donate QR code" class="donate-qr" />
+        <button class="qr-button" id="qrButton" type="button" aria-label="Open donation QR code">
+          <img src="donate-qr.png" alt="Donate QR code" class="donate-qr" />
+          <span class="qr-hint">Click to enlarge</span>
+        </button>
         <div class="donate-copy">
           <p class="donate-title">Help keep Link2MP3 free for everyone ❤️</p>
           <p class="donate-text">If this app saved you time or brought your favorite music closer, please consider supporting it. Building and maintaining tools like this takes real effort, late nights, and ongoing cost.</p>
@@ -136,6 +139,16 @@
     </footer>
   </main>
 
+
+  <div class="qr-modal" id="qrModal" aria-hidden="true">
+    <div class="qr-modal-backdrop" id="qrModalBackdrop"></div>
+    <div class="qr-modal-card" role="dialog" aria-modal="true" aria-label="Donation QR code">
+      <button class="qr-close" id="qrClose" type="button" aria-label="Close">×</button>
+      <p class="qr-modal-title">Support Link2MP3 ❤️</p>
+      <img src="donate-qr.png" alt="Donate QR code large" class="qr-modal-img" />
+      <p class="qr-modal-text">Scan to donate. Your support keeps this tool free for everyone.</p>
+    </div>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

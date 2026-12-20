@@ -369,6 +369,18 @@
     }
   });
 
+  // Donation QR modal
+  const qrButton = document.getElementById('qrButton');
+  const qrModal = document.getElementById('qrModal');
+  const qrModalBackdrop = document.getElementById('qrModalBackdrop');
+  const qrClose = document.getElementById('qrClose');
+  function openQr(){ if(qrModal){ qrModal.classList.add('show'); qrModal.setAttribute('aria-hidden','false'); } }
+  function closeQr(){ if(qrModal){ qrModal.classList.remove('show'); qrModal.setAttribute('aria-hidden','true'); } }
+  if (qrButton) qrButton.addEventListener('click', openQr);
+  if (qrModalBackdrop) qrModalBackdrop.addEventListener('click', closeQr);
+  if (qrClose) qrClose.addEventListener('click', closeQr);
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeQr(); });
+
   // Initial server check
   checkServer();
 })();
