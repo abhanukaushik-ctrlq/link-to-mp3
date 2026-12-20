@@ -116,11 +116,12 @@ install_ffmpeg() {
   local os="$1"
 
   if [ "$os" = "Darwin" ]; then
+    ensure_brew || true
     if need_cmd brew; then
       info "Installing ffmpeg with Homebrew..."
       if brew install ffmpeg; then ok "ffmpeg installed"; return 0; fi
     fi
-    warn "Could not auto-install ffmpeg. Install with: brew install ffmpeg"
+    warn "Could not auto-install ffmpeg. Install manually with: brew install ffmpeg"
     return 1
   fi
 
@@ -149,16 +150,57 @@ install_ffmpeg() {
   return 1
 }
 
+ensure_brew() {
+  # Make Homebrew available on Apple Silicon / Intel macOS
+  if [ "$(uname -s)" != "Darwin" ]; then
+    return 0
+  fi
+  if need_cmd brew; then
+    return 0
+  fi
+  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$b" ]; then
+      eval "$($b shellenv)"
+      break
+    fi
+  done
+  if need_cmd brew; then
+    return 0
+  fi
+  warn "Homebrew was not found."
+  dim "Install Homebrew first (macOS):"
+  dim '  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+  dim "Then re-run this installer."
+  return 1
+}
+
 ensure_python() {
+  local os
+  os="$(uname -s || echo unknown)"
+
   local py=""
   if need_cmd python3; then py="python3"
   elif need_cmd python; then py="python"
   fi
 
+  if [ -z "$py" ] && [ "$os" = "Darwin" ]; then
+    if need_cmd brew; then
+      info "Python 3 not found. Installing with Homebrew..."
+      if brew install python >/tmp/link2mp3-brew-python.log 2>&1; then
+        ok "Python installed via Homebrew"
+      else
+        warn "Could not auto-install Python via Homebrew (see /tmp/link2mp3-brew-python.log)"
+      fi
+      if need_cmd python3; then py="python3"
+      elif need_cmd python; then py="python"
+      fi
+    fi
+  fi
+
   if [ -z "$py" ]; then
     err "Python 3 is required but was not found."
-    if [ "$(uname -s)" = "Darwin" ]; then
-      dim "Install with: brew install python"
+    if [ "$os" = "Darwin" ]; then
+      dim "Install Homebrew, then run: brew install python"
     else
       dim "Install with: sudo apt install -y python3 python3-venv python3-pip python3-full"
     fi
@@ -171,6 +213,9 @@ ensure_python() {
     if need_cmd apt-get; then
       info "Installing python3-venv..."
       run_sudo apt-get install -y python3-venv python3-full >/dev/null 2>&1 || true
+    elif [ "$os" = "Darwin" ] && need_cmd brew; then
+      info "Reinstalling Python via Homebrew to get venv/pip..."
+      brew reinstall python >/tmp/link2mp3-brew-python.log 2>&1 || true
     fi
   fi
 
@@ -328,6 +373,10 @@ main() {
 
   printf "%b\n" "${C_GRAY}  OS: ${os}   •   Install dir: ${INSTALL_DIR}${C_RESET}"
   printf "\n"
+
+  if [ "$os" = "Darwin" ]; then
+    ensure_brew || true
+  fi
 
   local py
   py="$(ensure_python)"

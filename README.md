@@ -83,7 +83,37 @@ Built to be simple, local, and free — not a subscription trap.
 
 ## One-command install
 
-### macOS / Linux
+### macOS (recommended)
+```bash
+curl -fsSL "https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.sh?$(date +%s)" | bash
+```
+
+**What the macOS installer does:**
+- detects Homebrew (Apple Silicon + Intel paths)
+- installs **Python 3** via Homebrew if missing
+- installs **ffmpeg** via Homebrew if missing
+- installs Link2MP3 in an isolated local environment (safe on PEP 668 systems)
+- creates a Desktop/Applications launcher and tries Dock pin (best-effort)
+- shows an animated progress bar
+
+**macOS prerequisites (if auto-install can’t run):**
+1. Install Homebrew:
+   ```bash
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+2. Install Python + ffmpeg:
+   ```bash
+   brew install python ffmpeg
+   ```
+3. Re-run the installer command above.
+
+After install, launch:
+```bash
+link2mp3
+```
+The app opens automatically at **http://127.0.0.1:5000**.
+
+### Linux
 ```bash
 curl -fsSL "https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.sh?$(date +%s)" | bash
 ```
@@ -92,22 +122,6 @@ curl -fsSL "https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/ma
 ```powershell
 irm https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.ps1 | iex
 ```
-
-That’s it. The installer:
-- checks Python
-- auto-installs ffmpeg when possible (Homebrew/apt/dnf/pacman)
-- installs Link2MP3 in an isolated local environment (safe on PEP 668 systems)
-- creates a **Desktop shortcut** and **Start Menu / Applications** entry
-- attempts **taskbar/Dock pin** for quick access
-- shows an animated progress bar so you know exactly what’s happening
-
-After install, launch:
-
-```bash
-link2mp3
-```
-
-The app opens automatically at **http://127.0.0.1:5000**.
 
 > Quick access: look for **Link2MP3** on your Desktop / Start Menu / Applications. On supported systems it’s also pinned to the taskbar/Dock.
 
@@ -141,13 +155,14 @@ Link2MP3 will write the MP3 there and flush it to disk before marking it done.
 ## Requirements
 
 - **Python 3.9+**
-- **ffmpeg** (required for MP3 conversion; installer tries to install it automatically)
+- **ffmpeg** (required for MP3 conversion)
 - **yt-dlp** (installed automatically)
+- **macOS:** Homebrew (installer can use it to install Python/ffmpeg automatically)
 
-### Manual ffmpeg install (if needed)
-- **macOS:** `brew install ffmpeg`
-- **Ubuntu/Debian:** `sudo apt install -y ffmpeg`
-- **Windows:** `winget install Gyan.FFmpeg`
+### Manual install (if needed)
+- **macOS:** `brew install python ffmpeg`
+- **Ubuntu/Debian:** `sudo apt install -y python3 python3-venv python3-full ffmpeg`
+- **Windows:** install Python 3.9+ and `winget install Gyan.FFmpeg`
 
 ---
 
@@ -169,7 +184,10 @@ link2mp3
 
 ## Troubleshooting
 
-- **`ffmpeg not found`** → install ffmpeg and restart `link2mp3`.
+- **`ffmpeg not found`** → install ffmpeg and restart `link2mp3` (macOS: `brew install ffmpeg`).
+- **`python3: command not found` (macOS)** → install Python: `brew install python`, then re-run installer.
+- **Homebrew not found (macOS)** → install Homebrew first, then run `brew install python ffmpeg`.
+- **Apple Silicon PATH issue** → make sure Homebrew is in PATH (`/opt/homebrew/bin/brew shellenv`), then reopen terminal.
 - **“Failed to fetch” after update** → stop old server (`pkill -f link2mp3`) and relaunch `link2mp3`, then hard refresh the page (`Ctrl+Shift+R`).
 - **Spotify gives wrong match** → paste the direct YouTube/YouTube Music link for exact results.
 - **Desktop icon doesn’t open** → run `link2mp3 --install-desktop` and check `~/.local/share/link2mp3/launcher.log`.
