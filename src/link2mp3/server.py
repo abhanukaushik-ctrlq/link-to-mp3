@@ -87,6 +87,27 @@ def _get_user_by_id(user_id: int):
 
 
 def _auth_user():
+    # Supabase token auth (for hosted/web mode)
+    if SUPABASE_URL and SUPABASE_ANON_KEY:
+        auth = request.headers.get("Authorization", "")
+        token = ""
+        if auth.lower().startswith("bearer "):
+            token = auth.split(" ", 1)[1].strip()
+        if not token:
+            token = (request.cookies.get("sb-access-token") or "").strip()
+        if token:
+            try:
+                req = urllib.request.Request(
+                    f"{SUPABASE_URL}/auth/v1/user",
+                    headers={"apikey": SUPABASE_ANON_KEY, "Authorization": f"Bearer {token}"},
+                )
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                    if isinstance(data, dict) and data.get("id"):
+                        return {"id": data.get("id"), "email": data.get("email")}
+            except Exception:
+                pass
+    # Local session auth
     uid = session.get("user_id")
     if not uid:
         return None
@@ -97,7 +118,7 @@ def _auth_user():
 @app.before_request
 def _require_auth():
     p = request.path or "/"
-    public = {"/login", "/login.html", "/style.css", "/logo.jpg", "/logo.svg", "/donation.jpg", "/favicon.ico", "/api/auth/status", "/api/auth/signup", "/api/auth/login"}
+    public = {"/login", "/login.html", "/style.css", "/logo.jpg", "/logo.svg", "/donation.jpg", "/favicon.ico", "/api/auth/status", "/api/auth/signup", "/api/auth/login", "/api/config"}
     if p in public or p.startswith("/static/"):
         return None
     if p.startswith("/api/"):
@@ -883,6 +904,19 @@ def jobs_file(job_id: str):
 
 
 # Static frontend
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+SUPABASE_ANON_KEY = (os.environ.get("SUPABASE_ANON_KEY") or "").strip()
+
+
+@app.get("/api/config")
+def api_config():
+    return jsonify({
+        "supabase_url": SUPABASE_URL,
+        "supabase_anon_key": SUPABASE_ANON_KEY,
+        "auth_mode": "supabase" if (SUPABASE_URL and SUPABASE_ANON_KEY) else "local",
+    })
+
+
 @app.get("/api/auth/status")
 def auth_status():
     user = _auth_user()
