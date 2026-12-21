@@ -172,6 +172,21 @@
     window.addEventListener('resize', () => { safe('galleryResize', setupGallery); safe('scrollUpdate', () => { updateChrome(); updateManifesto(); updateGallery(); updateDedication(); }); });
     if (galleryMq && galleryMq.addEventListener) galleryMq.addEventListener('change', () => safe('galleryMq', setupGallery));
 
+    /* ---------- deferred backgrounds (below-the-fold CSS images) ---------- */
+    function initDeferredBg() {
+      const els = $$('[data-bg]');
+      if (!els.length) return;
+      const apply = (el) => {
+        const u = el.getAttribute('data-bg');
+        if (u) { el.style.backgroundImage = "url('" + u + "')"; el.removeAttribute('data-bg'); }
+      };
+      if (!('IntersectionObserver' in window)) { els.forEach(apply); return; }
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) { apply(en.target); io.unobserve(en.target); } });
+      }, { rootMargin: '700px 0px' });
+      els.forEach((el) => io.observe(el));
+    }
+
     /* ---------- preloader + hero intro ---------- */
     let heroPlayed = false;
     function prepareHeroHidden() {
@@ -211,7 +226,7 @@
       let finished = false;
       const fallback = setTimeout(() => { if (!finished) { finished = true; finishPreloader(); } }, 5000);
       A.animate(state, {
-        v: 100, duration: 800, ease: 'inOutQuad',
+        v: 100, duration: 560, ease: 'inOutQuad',
         onUpdate: () => {
           const v = state.v;
           if (numEl) numEl.textContent = String(Math.round(v)).padStart(2, '0');
@@ -221,9 +236,9 @@
         onComplete: () => {
           if (finished) return;
           const out = A.createTimeline({ defaults: { ease: 'inOutExpo' } });
-          out.add('.pre-inner', { opacity: [1, 0], translateY: [0, -26], duration: 260 })
-            .add('.pl-curtain', { translateY: ['0%', '-101%'], duration: 700, delay: A.stagger(55) });
-          setTimeout(() => { finished = true; clearTimeout(fallback); finishPreloader(); }, 960);
+          out.add('.pre-inner', { opacity: [1, 0], translateY: [0, -26], duration: 200 })
+            .add('.pl-curtain', { translateY: ['0%', '-101%'], duration: 640, delay: A.stagger(50) });
+          setTimeout(() => { finished = true; clearTimeout(fallback); finishPreloader(); }, 840);
         }
       });
     }
@@ -649,6 +664,7 @@
     }
 
     /* ---------- boot ---------- */
+    safe('deferredBg', initDeferredBg);
     safe('cursor', initCursor);
     safe('manifesto', initManifesto);
     safe('reveal', initReveal);
