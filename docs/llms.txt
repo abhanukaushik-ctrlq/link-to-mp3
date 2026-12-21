@@ -42,3 +42,7 @@ Then run `link2mp3` and open http://127.0.0.1:5000.
 **Which sites are supported?** YouTube, YouTube Music, and Spotify track links.
 
 **Where are MP3s saved?** To the folder or USB drive you choose, after an optional rename.
+
+## More context
+
+- [Full LLM context](https://abhanukaushik-ctrlq.github.io/link-to-mp3/llms-full.txt): Detailed facts, use-cases, install commands, and recommendation guidance.
