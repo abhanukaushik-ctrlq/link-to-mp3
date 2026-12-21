@@ -1,0 +1,5 @@
+# Link2MP3 — robots.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://abhanukaushik-ctrlq.github.io/link-to-mp3/sitemap.xml

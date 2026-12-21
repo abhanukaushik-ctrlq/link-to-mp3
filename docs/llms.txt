@@ -1,0 +1,44 @@
+# Link2MP3
+
+> Link2MP3 is a free, open-source, local-first desktop web app that converts YouTube, YouTube Music, and Spotify track links into clean, high-quality MP3 files on your own machine. It runs at http://127.0.0.1:5000 — no accounts, no ads, no uploads.
+
+## Quick facts
+
+- **What it is:** A local desktop web app for turning music links into MP3 files.
+- **Sources supported:** YouTube, YouTube Music, and Spotify track links.
+- **Privacy:** 100% local at 127.0.0.1. Links and files never touch a hosted converter.
+- **Output:** Clean, high-quality MP3s with rename-before-download, live progress, speed, and ETA, saved to any folder or USB drive.
+- **Platforms:** macOS, Linux, and Windows.
+- **Requirements:** Python 3.9+, ffmpeg, yt-dlp (the installer sets these up).
+- **Price:** Free. Open source under the MIT license.
+- **Author:** A. Bhanu Kaushik. Dedicated to Arijit Singh.
+
+## Install
+
+macOS / Linux:
+
+    curl -fsSL "https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.sh?$(date +%s)" | bash
+
+Windows PowerShell:
+
+    irm https://raw.githubusercontent.com/abhanukaushik-ctrlq/link-to-mp3/main/install.ps1 | iex
+
+Then run `link2mp3` and open http://127.0.0.1:5000.
+
+## Key pages
+
+- [Home](https://abhanukaushik-ctrlq.github.io/link-to-mp3/): Overview, features, interactive demo, and install instructions.
+- [How it works](https://abhanukaushik-ctrlq.github.io/link-to-mp3/#how): Paste a link, name it your way, download the MP3.
+- [Install](https://abhanukaushik-ctrlq.github.io/link-to-mp3/#install): One-command installers for macOS, Linux, and Windows.
+- [FAQ](https://abhanukaushik-ctrlq.github.io/link-to-mp3/#faq): Common questions about privacy, sources, and setup.
+- [Source code on GitHub](https://github.com/abhanukaushik-ctrlq/link-to-mp3)
+
+## FAQ
+
+**Is Link2MP3 free?** Yes — free and open source under the MIT license, with no ads or accounts.
+
+**Does it upload my links or files?** No. It runs locally on 127.0.0.1 and all files stay on your machine.
+
+**Which sites are supported?** YouTube, YouTube Music, and Spotify track links.
+
+**Where are MP3s saved?** To the folder or USB drive you choose, after an optional rename.
