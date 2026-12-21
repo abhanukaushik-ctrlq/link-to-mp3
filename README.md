@@ -7,6 +7,8 @@
 **A polished, local-first link-to-MP3 desktop web app.**  
 Convert YouTube, YouTube Music, and Spotify track links into clean MP3 files — privately, on your own machine.
 
+**Live site:** https://abhanukaushik-ctrlq.github.io/link-to-mp3/
+
 <p>
   <a href="#quick-start-macos"><img src="https://img.shields.io/badge/macOS-supported-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS supported" /></a>
   <a href="#quick-start-linux"><img src="https://img.shields.io/badge/Linux-supported-111111?style=for-the-badge&logo=linux&logoColor=white" alt="Linux supported" /></a>
