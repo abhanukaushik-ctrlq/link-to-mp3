@@ -176,7 +176,7 @@
     let heroPlayed = false;
     function prepareHeroHidden() {
       if (noAnim) return;
-      ['#heroEyebrow', '#heroSub', '#heroActions', '#heroMeta', '#heroVisual', '#scrollCue'].forEach((sel) => {
+      ['#heroEyebrow', '#heroSub', '#heroActions', '#heroMeta', '#scrollCue'].forEach((sel) => {
         const el = $(sel); if (el) el.style.opacity = '0';
       });
       $$('.float-pill').forEach((el) => { el.style.opacity = '0'; });
@@ -186,14 +186,14 @@
       if (heroPlayed || noAnim) return;
       heroPlayed = true;
       const tl = A.createTimeline({ defaults: { ease: 'outExpo' } });
-      tl.add('#heroEyebrow', { opacity: [0, 1], translateY: [18, 0], duration: 620 })
-        .add('.h-line-inner', { translateY: ['108%', '0%'], duration: 980, delay: A.stagger(100) }, '-=400')
-        .add('#heroVisual', { opacity: [0, 1], scale: [0.86, 1], duration: 1250, ease: 'outElastic(1, .7)' }, '-=1350')
-        .add('#heroSub', { opacity: [0, 1], translateY: [24, 0], duration: 820 }, '-=700')
-        .add('#heroActions', { opacity: [0, 1], translateY: [20, 0], duration: 760 }, '-=640')
-        .add('#heroMeta', { opacity: [0, 1], translateY: [18, 0], duration: 760 }, '-=620')
-        .add('.float-pill', { opacity: [0, 1], scale: [0.8, 1], delay: A.stagger(90), duration: 650, ease: 'outBack(2)' }, '-=950')
-        .add('#scrollCue', { opacity: [0, 1], duration: 600 }, '-=500');
+      tl.add('#heroVisual', { scale: [0.94, 1], duration: 1200, ease: 'outElastic(1, .8)' }, 0)
+        .add('#heroEyebrow', { opacity: [0, 1], translateY: [18, 0], duration: 520 }, 100)
+        .add('.h-line-inner', { translateY: ['108%', '0%'], duration: 900, delay: A.stagger(90) }, 220)
+        .add('.float-pill', { opacity: [0, 1], scale: [0.8, 1], delay: A.stagger(80), duration: 600, ease: 'outBack(2)' }, 500)
+        .add('#heroSub', { opacity: [0, 1], translateY: [24, 0], duration: 760 }, 760)
+        .add('#heroActions', { opacity: [0, 1], translateY: [20, 0], duration: 700 }, 860)
+        .add('#heroMeta', { opacity: [0, 1], translateY: [18, 0], duration: 700 }, 960)
+        .add('#scrollCue', { opacity: [0, 1], duration: 500 }, 1200);
     }
     function finishPreloader() {
       const pre = $('#preloader');
@@ -211,7 +211,7 @@
       let finished = false;
       const fallback = setTimeout(() => { if (!finished) { finished = true; finishPreloader(); } }, 5000);
       A.animate(state, {
-        v: 100, duration: 950, ease: 'inOutQuad',
+        v: 100, duration: 800, ease: 'inOutQuad',
         onUpdate: () => {
           const v = state.v;
           if (numEl) numEl.textContent = String(Math.round(v)).padStart(2, '0');
@@ -221,9 +221,9 @@
         onComplete: () => {
           if (finished) return;
           const out = A.createTimeline({ defaults: { ease: 'inOutExpo' } });
-          out.add('.pre-inner', { opacity: [1, 0], translateY: [0, -26], duration: 300 })
-            .add('.pl-curtain', { translateY: ['0%', '-101%'], duration: 820, delay: A.stagger(60) });
-          setTimeout(() => { finished = true; clearTimeout(fallback); finishPreloader(); }, 1120);
+          out.add('.pre-inner', { opacity: [1, 0], translateY: [0, -26], duration: 260 })
+            .add('.pl-curtain', { translateY: ['0%', '-101%'], duration: 700, delay: A.stagger(55) });
+          setTimeout(() => { finished = true; clearTimeout(fallback); finishPreloader(); }, 960);
         }
       });
     }

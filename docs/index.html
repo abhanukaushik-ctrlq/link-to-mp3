@@ -43,10 +43,31 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://images.unsplash.com" />
+  <link rel="preload" as="image" fetchpriority="high" href="https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=560&q=60" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="dns-prefetch" href="https://raw.githubusercontent.com" />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" /></noscript>
+
+  <!-- Google tag (gtag.js) — loaded after page load so analytics never slows the site -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-RG6YGB9YMD');
+    (function () {
+      var loaded = false;
+      function loadGA() {
+        if (loaded) return; loaded = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-RG6YGB9YMD';
+        document.head.appendChild(s);
+      }
+      if (document.readyState === 'complete') setTimeout(loadGA, 600);
+      else window.addEventListener('load', function () { setTimeout(loadGA, 600); }, { once: true });
+    })();
+  </script>
 
   <!-- Structured data: SoftwareApplication, HowTo, FAQ, WebSite -->
   <script type="application/ld+json">
@@ -337,7 +358,7 @@
         linear-gradient(180deg,#0a0a09, #080807 70%);
     }
     .hero-photo{
-      position:absolute; inset:0; z-index:-1; background-image:url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=1100&q=45');
+      position:absolute; inset:0; z-index:-1; background-image:url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=900&q=35');
       background-size:cover; background-position:center; opacity:.09; filter:grayscale(1) contrast(1.15);
       mask-image:linear-gradient(180deg, rgba(0,0,0,.9), rgba(0,0,0,.15) 70%, transparent);
     }
@@ -392,7 +413,7 @@
     .vinyl-wrap{position:relative; width:54%; aspect-ratio:1; filter:drop-shadow(0 40px 80px rgba(0,0,0,.65)) drop-shadow(0 0 60px rgba(255,122,89,.14));}
     .vinyl{
       position:absolute; inset:0; border-radius:50%;
-      background:#0d0d0c url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=700&q=65') center/cover;
+      background:#0d0d0c url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=560&q=60') center/cover;
       box-shadow:inset 0 0 0 1px rgba(255,255,255,.14), inset 0 0 60px rgba(0,0,0,.8), 0 0 0 10px rgba(255,255,255,.025);
       will-change:transform;
     }
@@ -511,7 +532,7 @@
     .player-disc::before{content:""; position:absolute; inset:-9%; border-radius:50%; border:1px dashed rgba(244,239,228,.16);}
     .player-vinyl{
       position:absolute; inset:0; border-radius:50%;
-      background:#0c0c0b url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=520&q=65') center/cover;
+      background:#0c0c0b url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=360&q=55') center/cover;
       box-shadow:inset 0 0 0 1px rgba(255,255,255,.15), inset 0 0 30px rgba(0,0,0,.8), 0 14px 40px rgba(0,0,0,.5);
       will-change:transform;
     }
@@ -694,14 +715,14 @@
     .app-btn:disabled{opacity:.7; cursor:default; transform:none;}
     .app-icon-btn{width:50px; height:50px; border-radius:14px; border:1px solid var(--line); background:rgba(244,239,228,.03); color:#d8d2c7; display:grid; place-items:center; cursor:pointer; flex-shrink:0;}
     .app-icon-btn svg{width:19px; height:19px;}
-    .app-disc{width:150px; height:150px; border-radius:50%; margin:0 auto; position:relative; background:#0c0c0b url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=380&q=65') center/cover; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), 0 16px 40px rgba(0,0,0,.5); will-change:transform;}
+    .app-disc{width:150px; height:150px; border-radius:50%; margin:0 auto; position:relative; background:#0c0c0b url('https://images.unsplash.com/photo-1461360228754-6e81c478b882?auto=format&fit=crop&w=280&q=55') center/cover; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), 0 16px 40px rgba(0,0,0,.5); will-change:transform;}
     .app-disc::after{content:""; position:absolute; inset:38%; border-radius:50%; background:var(--accent); box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);}
     .app-disc-hole{position:absolute; top:50%; left:50%; width:10%; height:10%; margin:-5% 0 0 -5%; border-radius:50%; background:#070706; z-index:2;}
   </style>
   <style>
     /* dedication */
     .dedication{position:relative; background:#070706; overflow:hidden; padding:150px 0;}
-    .dedication-bg{position:absolute; inset:0; z-index:0; opacity:.14; background:url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1100&q=45') center/cover; filter:grayscale(1) contrast(1.1);}
+    .dedication-bg{position:absolute; inset:0; z-index:0; opacity:.14; background:url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=900&q=35') center/cover; filter:grayscale(1) contrast(1.1);}
     .dedication::after{content:""; position:absolute; inset:0; z-index:1; background:radial-gradient(ellipse 70% 70% at 50% 50%, rgba(7,7,6,.35), rgba(7,7,6,.92));}
     .dedication .wrap{position:relative; z-index:2;}
     .ded-grid{display:grid; grid-template-columns:.9fr 1.1fr; gap:70px; align-items:center;}
@@ -912,7 +933,7 @@
     <div class="pl-curtain r"></div>
     <div class="pre-inner">
       <div class="pre-mark">
-        <img src="icon-96.png" width="44" height="44" alt="" />
+        <img src="icon-88.png" width="44" height="44" alt="" />
         <span>Link2MP3</span>
       </div>
       <div class="pre-num" id="preNum">00</div>
@@ -926,7 +947,7 @@
   <!-- nav -->
   <nav class="nav" id="nav">
     <div class="wrap nav-inner">
-      <a class="brand" href="#top" aria-label="Link2MP3 home" data-cursor>
+      <a class="brand" href="#top" data-cursor>
         <img src="brand-logo.jpg" width="36" height="36" alt="" />
         <span class="brand-txt">Link2MP3<small>LOCAL · PRIVATE · MP3</small></span>
       </a>
@@ -1342,7 +1363,7 @@
         <div class="ded-grid">
           <div class="ded-frame reveal" id="dedFrame">
             <div class="ded-photo-wrap">
-              <img class="ded-photo" id="dedPhoto" src="logo.jpg" srcset="logo-480.jpg 480w, logo.jpg 736w" sizes="(max-width: 980px) 92vw, 478px" width="736" height="1081" alt="Arijit Singh — the voice this project is dedicated to" />
+              <img class="ded-photo" id="dedPhoto" src="logo.jpg" srcset="logo-480.jpg 480w, logo.jpg 736w" sizes="(max-width: 980px) 92vw, 478px" width="736" height="1081" loading="lazy" decoding="async" alt="Arijit Singh — the voice this project is dedicated to" />
               <div class="ded-caption">
                 <div class="dc-k">Dedicated to</div>
                 <div class="dc-t">Arijit Singh</div>
@@ -1501,7 +1522,7 @@
   <footer>
     <div class="wrap">
       <div class="foot-top">
-        <a class="foot-brand" href="#top" aria-label="Link2MP3 home" data-cursor><img src="icon-96.png" width="30" height="30" alt="" />Link2MP3</a>
+        <a class="foot-brand" href="#top" data-cursor><img src="icon-88.png" width="30" height="30" alt="" />Link2MP3</a>
         <div class="foot-links">
           <a href="https://github.com/abhanukaushik-ctrlq/link-to-mp3" target="_blank" rel="noopener" data-cursor>GitHub</a>
           <a href="https://github.com/abhanukaushik-ctrlq/link-to-mp3/issues" target="_blank" rel="noopener" data-cursor>Issues</a>
