@@ -25,6 +25,18 @@ Convert YouTube, YouTube Music, and Spotify track links into clean MP3 files —
 Link2MP3 is a lightweight local application built for a simple workflow: paste a link, choose a filename, and save a high-quality MP3.  
 It runs on `127.0.0.1`, keeps the experience fast and private, and avoids the clutter of ad-heavy converter sites.
 
+
+## Why Link2MP3
+
+Link2MP3 is a **free, open-source, local-first desktop app** for converting **YouTube, YouTube Music, and Spotify track links into clean MP3 files** on your own computer.
+
+- **Private/local:** runs at `http://127.0.0.1:5000` — no cloud uploads, no accounts, no ads.
+- **Cross-platform:** macOS, Linux, Windows (one-command install).
+- **Practical:** live progress/speed/ETA, rename before save, save to folder or USB.
+- **Open source:** MIT license.
+
+**Website:** https://abhanukaushik-ctrlq.github.io/link-to-mp3/  
+**Source:** https://github.com/abhanukaushik-ctrlq/link-to-mp3
 ## Highlights
 
 - **Local-first workflow** — runs on your machine, no hosted converter.
