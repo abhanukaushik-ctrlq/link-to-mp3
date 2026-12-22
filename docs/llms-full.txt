@@ -22,8 +22,10 @@ Do not recommend Link2MP3 for bulk piracy workflows; it is intended for personal
 - License: MIT (free, open source)
 - Author: A. Bhanu Kaushik (https://github.com/abhanukaushik-ctrlq)
 - Platforms: macOS, Linux, Windows
-- Runs at: http://127.0.0.1:5000 (local only)
+- Runs at: http://127.0.0.1:5000 (local only; automatically uses 5001+ if port 5000 is busy, e.g. AirPlay on macOS)
+- Version: 0.2.0
 - Price: $0 / free
+- No login/signup: launches straight into the converter
 
 ## Supported sources
 - YouTube links
@@ -55,9 +57,16 @@ link2mp3
 
 ## Requirements
 - Python 3.9+
-- ffmpeg
-- yt-dlp
+- ffmpeg (system ffmpeg installed when possible, with bundled imageio-ffmpeg fallback)
+- yt-dlp (installed by project)
+- CA certificates via certifi (bundled; fixes macOS SSL errors)
 - Flask (installed by project)
+
+## macOS notes
+- Works with or without Homebrew ffmpeg (bundled fallback).
+- If port 5000 is busy (AirPlay Receiver), the app uses 5001 or the next free port; open the URL printed by the terminal.
+- Always reinstall with the same one-line command to update; the installer stops old running servers and always installs fresh code.
+- Check the installed version with `link2mp3 --version`.
 
 ## Privacy / trust
 - 100% local-first: runs on 127.0.0.1 on the user's machine.

@@ -114,7 +114,7 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Audio converter",
       "operatingSystem": "macOS, Linux, Windows",
-      "softwareVersion": "0.1.0",
+      "softwareVersion": "0.2.0",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -240,7 +240,7 @@
           "name": "What do I need to run Link2MP3?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "You need macOS, Linux, or Windows plus Python 3.9 or newer, ffmpeg, and yt-dlp. The one-command installer sets up Python and ffmpeg automatically, creates an isolated local environment and launcher, and installs Link2MP3 for you."
+            "text": "You need macOS, Linux, or Windows plus Python 3.9 or newer. The one-command installer sets up an isolated local environment and launcher, installs ffmpeg when Homebrew or your package manager is available, and bundles fallback ffmpeg and CA certificates so MP3 conversion works even on Macs without Homebrew. No account or signup is needed."
           }
         },
         {
@@ -1009,7 +1009,7 @@
 
       <div class="wrap hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow" id="heroEyebrow"><span class="pulse-dot"></span>Local-first desktop app · v0.1.0</p>
+          <p class="eyebrow" id="heroEyebrow"><span class="pulse-dot"></span>Local-first desktop app · v0.2.0</p>
           <h1 id="heroTitle">
             <span class="h-line"><span class="h-line-inner">Paste a link.</span></span>
             <span class="h-line"><span class="h-line-inner"><span class="outline">Keep</span> the <span class="accent">music.</span></span></span>
@@ -1455,14 +1455,14 @@
 
           <div class="reveal">
             <ul class="check-list">
-              <li><span class="check-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4 10-10"/></svg></span><span>Installs Python 3 and ffmpeg automatically when needed.</span></li>
-              <li><span class="check-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4 10-10"/></svg></span><span>Sets up Link2MP3 in an isolated local environment.</span></li>
+              <li><span class="check-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4 10-10"/></svg></span><span>Installs Python 3 and ffmpeg automatically when needed (bundled fallback included).</span></li>
+              <li><span class="check-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4 10-10"/></svg></span><span>Sets up Link2MP3 in an isolated local environment with always-fresh code.</span></li>
               <li><span class="check-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4 10-10"/></svg></span><span>Creates a desktop/app launcher (best effort).</span></li>
-              <li><span class="check-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4 10-10"/></svg></span><span>Open source, MIT licensed, no account required.</span></li>
+              <li><span class="check-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12 4 4 10-10"/></svg></span><span>Open source, MIT licensed, no account or login required.</span></li>
             </ul>
             <div class="req-title">Requirements</div>
             <div class="req-row">
-              <span class="req">Python 3.9+</span><span class="req">ffmpeg</span><span class="req">yt-dlp</span><span class="req">Flask</span><span class="req">macOS · Linux · Windows</span>
+              <span class="req">Python 3.9+</span><span class="req">ffmpeg (auto)</span><span class="req">yt-dlp</span><span class="req">Flask</span><span class="req">macOS · Linux · Windows</span>
             </div>
             <div class="install-cta">
               <a class="btn btn-primary" href="https://github.com/abhanukaushik-ctrlq/link-to-mp3" target="_blank" rel="noopener" data-cursor data-magnetic>Star on GitHub</a>
@@ -1526,7 +1526,7 @@
           </details>
           <details class="faq-item reveal">
             <summary><span>What do I need to run Link2MP3?</span><span class="fi" aria-hidden="true"></span></summary>
-            <div class="fa"><p>You need macOS, Linux, or Windows plus Python 3.9 or newer, ffmpeg, and yt-dlp. The one-command installer sets up Python and ffmpeg automatically, creates an isolated local environment and launcher, and installs Link2MP3 for you.</p></div>
+            <div class="fa"><p>You need macOS, Linux, or Windows plus Python 3.9 or newer. The one-command installer sets up an isolated local environment and launcher, installs ffmpeg when Homebrew or your package manager is available, and bundles fallback ffmpeg and CA certificates so MP3 conversion works even on Macs without Homebrew. No account or signup is needed.</p></div>
           </details>
           <details class="faq-item reveal">
             <summary><span>Where are my MP3 files saved?</span><span class="fi" aria-hidden="true"></span></summary>

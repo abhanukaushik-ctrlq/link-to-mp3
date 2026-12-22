@@ -9,8 +9,9 @@
 - **Privacy:** 100% local at 127.0.0.1. Links and files never touch a hosted converter.
 - **Output:** Clean, high-quality MP3s with rename-before-download, live progress, speed, and ETA, saved to any folder or USB drive.
 - **Platforms:** macOS, Linux, and Windows.
-- **Requirements:** Python 3.9+, ffmpeg, yt-dlp (the installer sets these up).
+- **Requirements:** Python 3.9+ (the installer sets up the environment, ffmpeg when available, and bundles fallback ffmpeg + CA certificates).
 - **Price:** Free. Open source under the MIT license.
+- **Version:** 0.2.0 (no login/signup, macOS SSL + ffmpeg reliability fixes).
 - **Author:** A. Bhanu Kaushik. Dedicated to Arijit Singh.
 
 ## Install
