@@ -1020,9 +1020,15 @@ def index():
 
 @app.get("/<path:path>")
 def static_files(path: str):
-    allowed = {"index.html", "style.css", "app.js", "favicon.ico", "favicon.png", "logo.jpg", "icon.png", "donate-qr.png"}
+    allowed = {
+        "index.html", "style.css", "app.js", "favicon.ico", "favicon.png",
+        "logo.jpg", "icon.png", "donate-qr.png", "manifest.webmanifest", "sw.js",
+    }
     if path in allowed and (STATIC_DIR / path).exists():
-        return _no_cache(send_from_directory(str(STATIC_DIR), path))
+        resp = send_from_directory(str(STATIC_DIR), path)
+        if path.endswith(".webmanifest"):
+            resp.mimetype = "application/manifest+json"
+        return _no_cache(resp)
     return jsonify({"error": "Not found"}), 404
 
 

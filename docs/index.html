@@ -39,7 +39,11 @@
   <!-- Icons -->
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <meta name="application-name" content="Link2MP3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Link2MP3" />
 
   <!-- Performance hints -->
@@ -114,7 +118,7 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Audio converter",
       "operatingSystem": "macOS, Linux, Windows",
-      "softwareVersion": "0.2.0",
+      "softwareVersion": "0.3.0",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -1582,5 +1586,12 @@
   </button>
   <script defer src="https://cdn.jsdelivr.net/npm/animejs@5.1.0/dist/bundles/anime.umd.min.js"></script>
   <script defer src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

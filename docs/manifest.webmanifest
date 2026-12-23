@@ -1,0 +1,24 @@
+{
+  "name": "Link2MP3",
+  "short_name": "Link2MP3",
+  "description": "Turn YouTube, YouTube Music, and Spotify links into clean MP3 files — privately, on your own machine.",
+  "start_url": "/link-to-mp3/",
+  "scope": "/link-to-mp3/",
+  "display": "standalone",
+  "background_color": "#080807",
+  "theme_color": "#080807",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
