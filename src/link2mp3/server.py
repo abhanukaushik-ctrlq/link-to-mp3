@@ -1107,7 +1107,12 @@ def main(argv: list[str] | None = None) -> int:
         print("[link2mp3] Warning: ffmpeg not found on PATH. MP3 conversion may fail.")
         print("           Install ffmpeg: https://ffmpeg.org/download.html")
 
-    port, already_running = _pick_port(args.host, args.port)
+    # Local desktop mode: reuse an existing instance or pick a nearby free port.
+    # Hosted mode (non-localhost, e.g. Cloud Run/Docker): bind the requested port.
+    if args.host in ("127.0.0.1", "localhost", "::1"):
+        port, already_running = _pick_port(args.host, args.port)
+    else:
+        port, already_running = args.port, False
     url = f"http://{args.host}:{port}"
     if port != args.port and not already_running and _port_open(args.host, args.port):
         print(f"[link2mp3] Port {args.port} is in use (possibly an older Link2MP3). Using port {port} instead.")
