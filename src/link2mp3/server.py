@@ -43,7 +43,7 @@ API_VERSION = 4
 try:
     from . import __version__ as APP_VERSION
 except Exception:
-    APP_VERSION = "0.3.0"
+    APP_VERSION = "0.3.1"
 
 # In-memory job store (simple, single-user local app)
 JOBS: Dict[str, Dict[str, Any]] = {}

@@ -1,5 +1,5 @@
-/* Link2MP3 service worker (v0.3.0) - keeps the app installable and the shell available offline. */
-const CACHE_NAME = "link2mp3-shell-v0.3.0";
+/* Link2MP3 service worker (v0.3.1) - keeps the app installable and the shell available offline. */
+const CACHE_NAME = "link2mp3-shell-v0.3.1";
 const SHELL = [
   "./",
   "./index.html",

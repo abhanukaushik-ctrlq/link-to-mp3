@@ -7,7 +7,7 @@
 **A polished, local-first link-to-MP3 desktop web app.**  
 Convert YouTube, YouTube Music, and Spotify track links into clean MP3 files — privately, on your own machine.
 
-**Version:** `0.3.0` (api `4`)  
+**Version:** `0.3.1` (api `4`)  
 **Live site:** https://abhanukaushik-ctrlq.github.io/link-to-mp3/  
 **Hosted version:** https://link2mp3-free-online.onrender.com
 
@@ -69,7 +69,7 @@ The installer automatically:
 - installs Link2MP3 in an isolated environment with no pip cache reuse (always fresh code)
 - stops any old Link2MP3 server still running
 - creates a desktop/app launcher (best effort)
-- prints the installed version (`link2mp3 0.3.0 (api 4)`)
+- prints the installed version (`link2mp3 0.3.1 (api 4)`)
 
 Then run:
 
@@ -188,7 +188,7 @@ link2mp3 --install-desktop  # (re)create desktop/start menu shortcuts
 
 ## Troubleshooting
 
-- **Update didn't seem to apply / "Could not start download"** — an old server or cached browser JS was running. Re-run the install command (it stops old instances and installs fresh code), close old `127.0.0.1:5000`/`5001` tabs, then run `link2mp3` and use the printed URL. Check `link2mp3 --version` shows `0.3.0 (api 4)`; `curl -s http://127.0.0.1:5001/api/health` should show `"api_version":4`.
+- **Update didn't seem to apply / "Could not start download"** — an old server or cached browser JS was running. Re-run the install command (it stops old instances and installs fresh code), close old `127.0.0.1:5000`/`5001` tabs, then run `link2mp3` and use the printed URL. Check `link2mp3 --version` shows `0.3.1 (api 4)`; `curl -s http://127.0.0.1:5001/api/health` should show `"api_version":4`.
 - **`SSL: CERTIFICATE_VERIFY_FAILED` (macOS)** — fixed in 0.2.0 by bundling `certifi` and passing the CA bundle to yt-dlp. Re-run the installer if you still see it.
 - **Download reaches ~95% then fails** — fixed in 0.2.0: conversion now runs directly via ffmpeg with bundled fallbacks instead of yt-dlp post-processing.
 - **`ffmpeg not found`** — the app will still try a bundled ffmpeg; for system ffmpeg install it (`brew install ffmpeg` on macOS, `sudo apt install ffmpeg` on Ubuntu/Debian) and relaunch.

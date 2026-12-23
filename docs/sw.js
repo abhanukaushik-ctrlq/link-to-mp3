@@ -1,5 +1,5 @@
-/* Link2MP3 docs PWA service worker (v0.3.0) */
-const CACHE_NAME = "link2mp3-docs-v0.3.0";
+/* Link2MP3 docs PWA service worker (v0.3.1) */
+const CACHE_NAME = "link2mp3-docs-v0.3.1";
 const SHELL = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./icon.png", "./favicon-32.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
