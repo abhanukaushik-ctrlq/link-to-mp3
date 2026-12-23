@@ -1,0 +1,11 @@
+name = "link2mp3-telemetry"
+main = "src/index.js"
+compatibility_date = "2026-12-23"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "link2mp3-telemetry"
+database_id = "9143b89c-5a5b-4742-9628-8dfb52c879c4"
+
+# Set a secret admin token for /stats:
+#   npx wrangler secret put ADMIN_TOKEN

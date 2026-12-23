@@ -26,7 +26,9 @@ import webbrowser
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from flask import Flask, Response, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response, jsonify, request, send_file
+
+from .telemetry import track as _track, get_config as _telemetry_config, set_enabled as _telemetry_set_enabled, send_from_directory
 
 PKG_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PKG_DIR / "static"
@@ -41,7 +43,7 @@ API_VERSION = 4
 try:
     from . import __version__ as APP_VERSION
 except Exception:
-    APP_VERSION = "0.2.0"
+    APP_VERSION = "0.3.0"
 
 # In-memory job store (simple, single-user local app)
 JOBS: Dict[str, Dict[str, Any]] = {}
@@ -790,11 +792,13 @@ def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str,
         if rc != 0:
             last = (_job_get(job_id) or {}).get("last_line") or "Download failed"
             _job_update(job_id, status="error", error=str(last), status_text="Failed")
+            _track("conversion_failed", {"error_type": "download_failed"})
             return
 
         src = _find_downloaded_media(job_dir)
         if not src:
             _job_update(job_id, status="error", error="No output file was produced.", status_text="Failed")
+            _track("conversion_failed", {"error_type": "no_output"})
             return
         final_name = _clean_filename(requested_name) + ".mp3"
 
@@ -809,6 +813,7 @@ def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str,
             dest_dir = Path(save_dir).expanduser()
             if not dest_dir.exists() or not dest_dir.is_dir():
                 _job_update(job_id, status="error", error=f"Save folder not found: {dest_dir}", status_text="Failed")
+                _track("conversion_failed", {"error_type": "save_dir_missing"})
                 return
             dest = dest_dir / final_name
             _job_update(job_id, phase="saving", percent=98.0, status_text=f"Saving to folder: {dest_dir}")
@@ -846,10 +851,26 @@ def _run_download_job(job_id: str, url: str, requested_name: str, save_dir: str,
             size_text=_human_bytes(size),
             video_id=video_id,
         )
+        _track("conversion_succeeded")
     except subprocess.TimeoutExpired:
         _job_update(job_id, status="error", error="Conversion timed out.", status_text="Failed")
+        _track("conversion_failed", {"error_type": "timeout"})
     except Exception as e:
         _job_update(job_id, status="error", error=str(e), status_text="Failed")
+        _track("conversion_failed", {"error_type": "exception"})
+
+
+@app.get("/api/telemetry")
+def telemetry_get():
+    return jsonify(_telemetry_config())
+
+
+@app.post("/api/telemetry")
+def telemetry_set():
+    body = request.get_json(silent=True) or {}
+    enabled = bool(body.get("enabled", True))
+    cfg = _telemetry_set_enabled(enabled)
+    return jsonify({"ok": True, "enabled": cfg.get("enabled", True)})
 
 
 @app.post("/api/jobs/start")
@@ -887,6 +908,7 @@ def jobs_start():
 
     t = threading.Thread(target=_run_download_job, args=(job_id, url, requested_name, save_dir, video_id), daemon=True)
     t.start()
+    _track("conversion_started")
     return jsonify({"job_id": job_id})
 
 
@@ -1112,6 +1134,7 @@ def main(argv: list[str] | None = None) -> int:
     print("")
     print("Press Ctrl+C to stop.")
 
+    _track("app_opened")
     if not args.no_open:
         _open_browser(url)
 

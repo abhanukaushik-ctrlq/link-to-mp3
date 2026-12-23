@@ -224,3 +224,12 @@ pyproject.toml         Package metadata and dependencies
 ## License
 
 MIT © A. Bhanu Kaushik
+
+## Anonymous usage stats (optional)
+Link2MP3 can send **anonymous** usage events (app open / conversion success-failure) to help improve the app.
+
+- No YouTube/Spotify links, no filenames, no personal data.
+- A random install ID is generated locally.
+- Disable anytime: `export LINK2MP3_TELEMETRY=off`
+- Configure endpoint: `export LINK2MP3_TELEMETRY_URL="https://<your-worker>.workers.dev/event"`
+- Free backend setup: see `cloudflare-worker/` (Cloudflare Worker + D1).
